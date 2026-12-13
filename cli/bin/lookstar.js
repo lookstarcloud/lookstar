@@ -23,9 +23,15 @@ const ago = (ts) => {
 };
 const usd = (n) => (n == null ? '—' : n >= 1e6 ? `$${(n / 1e6).toFixed(2)}M` : n >= 1e3 ? `$${(n / 1e3).toFixed(1)}k` : `$${n.toFixed(2)}`);
 
+// Token names and other fields come from whoever launched the token: strip control and bidi characters
+// from every string before it can reach the terminal (no escape sequences, no reordered text).
+const CTRL = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g;
+const clean = (v) => typeof v === 'string' ? v.replace(CTRL, '') : Array.isArray(v) ? v.map(clean)
+  : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [clean(k), clean(x)])) : v;
+
 async function get(path) {
   const r = await fetch(API + path, { headers: { 'user-agent': `lookstar-cli/${VERSION}` }, signal: AbortSignal.timeout(90_000) });
-  const body = await r.json().catch(() => ({}));
+  const body = clean(await r.json().catch(() => ({})));
   if (!r.ok) throw new Error(body.error || `HTTP ${r.status}`);
   return body;
 }
@@ -94,7 +100,7 @@ async function watch(keys) {
       const x = out.pools?.[0], h = x?.history || {};
       const state = !x?.pool ? 'not a supported pool' : h.ratio >= 0.5 ? `already pulled (${pct(h.ratio)})` : x.pool.status === 'watching' ? 'on watch' : `status: ${x.pool.status}`;
       console.log(`${bold(x?.gecko?.name || x?.pool?.name || short(k))}  ${dim(state)}`);
-    } catch (err) { console.log(`${short(k)}  ${dim('check failed: ' + err.message)}`); }
+    } catch (err) { console.log(`${short(k)}  ${dim('check failed: ' + clean(String(err.message)))}`); }
   }
   console.log(`Watching ${keys.length} pool${keys.length > 1 ? 's' : ''}. Checks every 30 seconds; Ctrl+C to stop.`);
   for (;;) {
@@ -107,7 +113,7 @@ async function watch(keys) {
         const line = `${e.type === 'lp_pulled' ? 'LP PULLED' : 'DRAINED'} ${e.poolInfo?.name || short(e.pool)} by ${e.actor || 'unknown'}  tx ${e.tx || '—'}`;
         if (asJson) console.log(JSON.stringify(e)); else console.log('\x07' + red(bold(line)));
       }
-    } catch (err) { process.stderr.write(dim(`(${err.message}; retrying)\n`)); }
+    } catch (err) { process.stderr.write(dim(`(${clean(String(err.message))}; retrying)\n`)); }
     await new Promise((r) => setTimeout(r, 30_000));
   }
 }
@@ -133,4 +139,4 @@ async function stats() {
 const cmds = { check: () => check(pos[1]), feed: () => feed(pos[1]), watch: () => watch(pos.slice(1)), rpc: rpcMap, stats };
 if (flags.has('--version') || flags.has('-v')) console.log(VERSION);
 else if (!pos[0] || flags.has('--help') || !cmds[pos[0]]) console.log(HELP);
-else cmds[pos[0]]().catch((e) => { console.error(red(e.message)); process.exit(1); });
+else cmds[pos[0]]().catch((e) => { console.error(red(clean(String(e.message)))); process.exit(1); });
