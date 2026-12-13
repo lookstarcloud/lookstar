@@ -25,7 +25,7 @@
 <link rel="icon" href="/img/favicon.svg?v=f34b8ab7" type="image/svg+xml">
 <link rel="preload" href="/fonts/BigShouldersDisplay-Variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/css/site.css?v=fa6e5dcd">
+<link rel="stylesheet" href="/css/site.css?v=cf3f88e5">
 <script type="module" src="/js/app.js?v=4e3e61ab"></script>
 </head>
 <body>
@@ -326,6 +326,7 @@
       <li><code class="mono">/api/watch</code><span class="mute">Pools on watch and their state</span><button class="copy" type="button" data-copy="%SITE_URL%/api/watch" aria-label="Copy watch URL"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#i-copy"></use></svg></button></li>
       <li><code class="mono">/api/status</code><span class="mute">RPC map: p50, p95, lag, errors, regions</span><button class="copy" type="button" data-copy="%SITE_URL%/api/status" aria-label="Copy status URL"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#i-copy"></use></svg></button></li>
       <li><code class="mono">/api/stats</code><span class="mute">Network counters</span><button class="copy" type="button" data-copy="%SITE_URL%/api/stats" aria-label="Copy stats URL"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#i-copy"></use></svg></button></li>
+      <li><code class="mono">npx lookstar</code><span class="mute">The same data in your terminal: check, feed, watch, rpc. <a href="https://www.npmjs.com/package/lookstar" target="_blank" rel="noopener">npm</a> · <a href="https://github.com/lookstarcloud/lookstar" target="_blank" rel="noopener">source</a></span><button class="copy" type="button" data-copy="npx lookstar check 0x…" aria-label="Copy CLI command"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#i-copy"></use></svg></button></li>
     </ul>
     <div class="faq">
       <details><summary>What counts as an "LP pull"?</summary><p>When at least half of all liquidity ever added to a pool has been taken back out by its providers. We read it from the chain's own events (v2 LP burns, v3 Burn, v4 ModifyLiquidity). Price falling from selling is not a pull.</p></details>
@@ -342,7 +343,9 @@
 
 <footer class="foot frame">
   <div class="foot-cols">
-    <a class="brand" href="/"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="/img/mark.svg#m"></use></svg><span>%BRAND_LC%</span></a>
+    <div class="foot-id"><a class="brand" href="/"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="/img/mark.svg#m"></use></svg><span>%BRAND_LC%</span></a>
+    <div class="socials"><a href="https://x.com/lookstarcloud" target="_blank" rel="noopener" aria-label="Lookstar on X"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3l-4.9-6.4L6.4 22H3.3l7.3-8.3L2.8 2h6.4l4.4 5.9L18.9 2Zm-1.1 18.1h1.7L8.3 3.8H6.5l11.3 16.3Z"/></svg><span>@lookstarcloud</span></a><a href="https://github.com/lookstarcloud/lookstar" target="_blank" rel="noopener" aria-label="Lookstar source on GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.9 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5Z"/></svg><span>GitHub</span></a><a href="https://www.npmjs.com/package/lookstar" target="_blank" rel="noopener" aria-label="lookstar CLI on npm"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M1.8 0C.8 0 0 .8 0 1.8v20.4c0 1 .8 1.8 1.8 1.8h20.4c1 0 1.8-.8 1.8-1.8V1.8C24 .8 23.2 0 22.2 0H1.8Zm3.3 5.3 13.9.1v13.8h-3.5V8.8h-3.4v10.4H5.1V5.3Z"/></svg><span>npm</span></a></div>
+    </div>
     <nav aria-label="Footer"><a href="#watch">on watch</a><a href="#how">how it works</a><a href="#feed">pulled pools</a><a href="#check">check a token</a><a href="#rpc">rpc map</a><a href="#node">run a node</a><a href="#extension">extension</a><a href="#data">open data</a></nav>
     <p class="mute small">Pool data: <a href="https://www.geckoterminal.com/robinhood/pools" target="_blank" rel="noopener">GeckoTerminal</a> + Robinhood Chain RPCs. Not financial advice. Some pools hold stock tokens, which are not available to US persons.</p>
   </div>
