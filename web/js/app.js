@@ -103,15 +103,24 @@ async function loadWatch() {
 }
 
 let seenEvents = null;
+let feedFilter = 'all';
+$$('[data-feed-f]').forEach((b) => b.addEventListener('click', () => {
+  if (feedFilter === b.dataset.feedF) return;
+  feedFilter = b.dataset.feedF;
+  $$('[data-feed-f]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  seenEvents = null; // a new filter is a new list, not 'new pulls'
+  $('[data-feed]').innerHTML = '<li class="empty">Loading…</li>';
+  loadFeed();
+}));
 async function loadFeed() {
   const ol = $('[data-feed]');
   try {
-    const { events, pullers } = await get('/api/feed');
+    const { events, pullers } = await get('/api/feed' + (feedFilter !== 'all' ? '?f=' + feedFilter : ''));
     const pb = $('[data-pullers]');
     pb.hidden = !pullers?.length;
     if (pullers?.length) $('ol', pb).innerHTML = pullers.map((x) => `<li><a class="mono" href="${EXP}/address/${esc(x.actor)}" target="_blank" rel="noopener">${short(x.actor)}</a><b>${x.n} pulls</b><span class="mute small">last ${ago(x.last)}</span></li>`).join('');
     $('[data-feed-updated]').textContent = 'updated ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    if (!events.length) { ol.innerHTML = '<li class="empty">No pulls caught since this server started watching. The watch is live; new pools arrive every minute.</li>'; seenEvents = new Set(); return; }
+    if (!events.length) { ol.innerHTML = feedFilter === 'all' ? '<li class="empty">No pulls caught since this server started watching. The watch is live; new pools arrive every minute.</li>' : '<li class="empty">Nothing under this filter yet. New pools arrive every minute.</li>'; $('[data-more]').hidden = true; seenEvents = new Set(); return; }
     const fresh = seenEvents ? events.filter((e) => !seenEvents.has(e.id)) : [];
     // the same wallet pulling the same pair again and again becomes one card with a count
     const groups = [];
@@ -170,7 +179,8 @@ async function runCheck(q) {
     const out = await req;
     await wait(250);
     setStep('verdict', 'done');
-    box.innerHTML = out.pools.map(resultCard).join('');
+    box.innerHTML = out.pools.map(resultCard).join('') + shareBar(q, out.pools);
+    setSharePath(q);
     loadWatch();
   } catch (e) {
     STEP_ORDER.forEach((k) => { const li = $(`[data-step="${k}"]`); if (!li.classList.contains('done')) setStep(k, 'fail'); });
@@ -209,9 +219,37 @@ function resultCard(x) {
   return `<article class="result"><div><h3>${name}</h3><p class="meta mono">${esc(p.key)}</p><button class="btn ghost sm watch-btn" type="button" data-watch="${esc(p.key)}" data-watch-name="${esc(g.name || p.name || '')}" aria-pressed="${watching}">${watching ? 'On your watchlist' : 'Watch this pool'}</button></div><span class="verdict ${cls}">${esc(verdict)}</span>
     <dl class="facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>${holders}${failed}${partial}${note}</article>`;
 }
+// every check gets its own link: /t/<address> opens the page on that check, with a preview that says what we know
+const shareUrl = (q) => location.origin + '/t/' + q.toLowerCase();
+function setSharePath(q) { try { history.replaceState(null, '', '/t/' + q.toLowerCase() + '#check'); } catch { /* */ } }
+function shareBar(q, list) {
+  const x = (list || []).find((r) => r.pool) || {};
+  const h = x.history || {}, g = x.gecko || {};
+  const name = g.name || x.pool?.name || q.slice(0, 6) + '…' + q.slice(-4);
+  const line = h.ratio >= 0.5 ? `${name}: LP pulled ${pct(h.ratio)}${h.actor ? ' by ' + short(h.actor) : ''}.` : h.kind && !h.error && h.kind !== 'curve' ? `${name}: ${h.ratio > 0 ? pct(h.ratio) + ' of its LP removed so far' : 'LP intact so far'}.` : `Checked ${name} on Robinhood Chain.`;
+  const text = `${line}\nCheck any Robinhood Chain token before you buy:`;
+  const intent = 'https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(shareUrl(q));
+  return `<div class="share-bar"><span class="mute small">Share this check</span><span class="mono small share-url">${esc(shareUrl(q).replace(/^https?:\/\//, ''))}</span>
+    <button type="button" class="btn ghost sm" data-copy-share="${esc(shareUrl(q))}">Copy link</button>
+    <a class="btn ghost sm" href="${esc(intent)}" target="_blank" rel="noopener">Post on X</a></div>`;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-copy-share]'); if (!b) return;
+  navigator.clipboard?.writeText(b.dataset.copyShare).then(() => toast('Link copied'), () => toast('Copy failed. Select the link and copy it.'));
+});
+// hero: paste and check without scrolling first
+$('[data-hero-check]')?.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const v = $('#hq').value.trim();
+  $('#q').value = v;
+  $('#check').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+  runCheck(v).then(focusResults);
+});
 const focusResults = () => { const r = $('[data-results]'); r.tabIndex = -1; r.focus({ preventScroll: true }); };
 $('[data-check-form]').addEventListener('submit', (e) => { e.preventDefault(); runCheck($('#q').value).then(focusResults); });
 $$('[data-q]').forEach((b) => b.addEventListener('click', () => { $('#q').value = b.dataset.q; runCheck(b.dataset.q).then(focusResults); }));
+{ const m = /^\/t\/(0x[0-9a-fA-F]{40}(?:[0-9a-fA-F]{24})?)\/?$/.exec(location.pathname);
+  if (m) { $('#q').value = m[1]; requestAnimationFrame(() => $('#check').scrollIntoView()); runCheck(m[1]).then(focusResults); } }
 $('[data-q-live]').addEventListener('click', () => {
   const p = pools.find((x) => x.status === 'watching') || pools[0];
   if (!p) return toast('No pools on watch yet. Try again in a minute.');

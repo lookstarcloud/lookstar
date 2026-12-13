@@ -25,8 +25,8 @@
 <link rel="icon" href="/img/favicon.svg?v=f34b8ab7" type="image/svg+xml">
 <link rel="preload" href="/fonts/BigShouldersDisplay-Variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/css/site.css?v=f0471675">
-<script type="module" src="/js/app.js?v=4e3e61ab"></script>
+<link rel="stylesheet" href="/css/site.css?v=d17315a6">
+<script type="module" src="/js/app.js?v=0aa0b8e3"></script>
 </head>
 <body>
 <div class="progress" aria-hidden="true"></div>
@@ -60,9 +60,16 @@
     <p class="hero-kicker"><span class="kick-dot" aria-hidden="true"></span>Live rug watch on Robinhood Chain</p>
     <p class="hero-lede">Your browser tab watches fresh pools for liquidity pulls</p>
     <p class="hero-sub">Every pull it catches comes with the transaction and the wallet that did it.</p>
+    <form class="hero-check" data-hero-check autocomplete="off">
+      <label for="hq" class="hero-check-label">Check a token before you buy</label>
+      <div class="hero-field">
+        <input id="hq" name="q" class="mono" placeholder="Paste a 0x… token or pool" spellcheck="false" required>
+        <button class="btn primary sm" type="submit"><span class="btn-label">Check</span></button>
+      </div>
+    </form>
     <div class="hero-cta">
-      <button class="btn primary sm" type="button" data-node-toggle><span class="btn-label">Start a node</span></button>
-      <a class="btn ghost sm" href="#check">Check a token</a>
+      <button class="btn ghost sm" type="button" data-node-toggle><span class="btn-label">Start a node</span></button>
+      <a class="btn ghost sm" href="#feed">See the pull feed</a>
     </div>
   </div>
 </section>
@@ -150,6 +157,11 @@
     <p class="tag"><svg class="mark sm" viewBox="0 0 64 64" aria-hidden="true"><use href="/img/mark.svg#m"></use></svg>pulled &amp; drained</p>
     <h2 id="feed-title" class="h-two">Pools that lost their liquidity, <span>with proof</span></h2>
     <p class="sec-aside mono" data-feed-updated>—</p>
+  </div>
+  <div class="feed-filter" role="group" aria-label="Filter the feed">
+    <button type="button" class="pill-o" data-feed-f="all" aria-pressed="true">All pulls</button>
+    <button type="button" class="pill-o" data-feed-f="live" aria-pressed="false">Caught live</button>
+    <button type="button" class="pill-o" data-feed-f="big" aria-pressed="false">Started with $10K+</button>
   </div>
   <div class="pullers" data-pullers hidden><p class="small mute">Repeat pullers: wallets that pulled more than one pool we watched</p><ol></ol></div>
   <p class="sr-only" role="status" data-feed-news></p>

@@ -5,7 +5,7 @@ import { join, extname, normalize, sep } from 'node:path';
 import { config, ROOT, RPCS } from './config.js';
 import { getDb, big } from './lib/db.js';
 import { BusyError } from './lib/gecko.js';
-import { startWatch, feed, pullers, watchList, lookup, alertsFor, state as watchState } from './lib/watch.js';
+import { startWatch, feed, shareInfo, pullers, watchList, lookup, alertsFor, state as watchState } from './lib/watch.js';
 import { hello, work, report, link, me, leaderboard, rpcMap, networkStats, serverRpcSample } from './lib/nodes.js';
 import { blockNumber } from './lib/rpc.js';
 
@@ -58,10 +58,13 @@ const inflight = new Map();
 const once = (key, fn) => { if (!inflight.has(key)) inflight.set(key, fn().finally(() => inflight.delete(key))); return inflight.get(key); };
 let lookups = 0;
 
-async function api(req, res, url) {
+function clientKey(req) {
   const peer = req.socket.remoteAddress;
   const fromProxy = peer === '127.0.0.1' || peer === '::1' || peer === '::ffff:127.0.0.1';
-  const ipk = bucketKey((config.trustProxy && fromProxy && req.headers['x-real-ip']) || peer);
+  return bucketKey((config.trustProxy && fromProxy && req.headers['x-real-ip']) || peer);
+}
+async function api(req, res, url) {
+  const ipk = clientKey(req);
   const p = url.pathname;
 
   if (req.method === 'POST') {
@@ -83,7 +86,7 @@ async function api(req, res, url) {
   if (!allow(ipk, 0.5)) return json(res, 429, { error: 'Slow down a little.' }, 0, { 'retry-after': '5' });
   if (p === '/api/config') return json(res, 200, { brand: config.brand, siteUrl: siteUrl(), explorer: config.explorer, chainId: 4663, rpcs: RPCS }, 300);
   if (p === '/api/stats') return json(res, 200, networkStats(), 10, OPEN);
-  if (p === '/api/feed') return json(res, 200, { events: feed(60), pullers: pullers(8) }, 10, OPEN);
+  if (p === '/api/feed') { const f = ['live', 'big'].includes(url.searchParams.get('f')) ? url.searchParams.get('f') : 'all'; return json(res, 200, { events: feed(60, f), pullers: pullers(8) }, 10, OPEN); }
   if (p === '/api/watch') return json(res, 200, { pools: watchList(80) }, 10, OPEN);
   if (p === '/api/status') {
     // snap to a fixed set so the cache holds at most 5 entries
@@ -116,7 +119,49 @@ async function api(req, res, url) {
   return json(res, 404, { error: 'Not found' });
 }
 
+const attr = (v) => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const SHARE_RE = /^\/t\/(0x[0-9a-fA-F]{40}(?:[0-9a-fA-F]{24})?)\/?$/;
+// /t/<token or pool>: the same page, opened on that check, with a link preview that says what we know
+let indexTpl = null; // index.html is read once; it only changes on deploy, which restarts the process
+async function sharePage(req, res, q) {
+  q = q.toLowerCase();
+  if (!allow(clientKey(req), 0.5)) return send(res, 429, 'Slow down a little.', { 'retry-after': '5' });
+  const info = shareInfo(q);
+  const shortQ = q.slice(0, 6) + '…' + q.slice(-4);
+  const pctTxt = (x) => Math.round(Math.min(1, Number(x) || 0) * 100) + '%';
+  let title, desc;
+  if (info?.event) {
+    const what = info.event.type === 'lp_pulled' ? `LP pulled ${pctTxt(info.event.pct)}` : `Drained ${pctTxt(info.event.pct)}`;
+    title = `${info.name || shortQ}: ${what}`;
+    desc = `${what} on Robinhood Chain${info.event.actor ? ', by ' + info.event.actor.slice(0, 6) + '…' + info.event.actor.slice(-4) : ''}. See the transaction and the full liquidity history on ${config.brand}.`;
+  } else if (info) {
+    // no recorded pull is not proof of safety (old pools are only replayed on demand), so the preview stays neutral
+    title = `${info.name || shortQ}: check its liquidity history`;
+    desc = `How much liquidity this Robinhood Chain pool got, how much was pulled, and by whom. Read live from the chain on ${config.brand}.`;
+  } else {
+    title = `Check ${shortQ} before you buy`;
+    desc = `Liquidity history for this Robinhood Chain token: how much was added, how much was pulled, and by whom. Free, no signup.`;
+  }
+  const full = `${title} · ${config.brand}`;
+  const url = `${siteUrl()}/t/${q}`;
+  if (!indexTpl) indexTpl = fill((await readFile(join(WEB, 'index.html'))).toString('utf8'));
+  let html = indexTpl;
+  // replacement functions, never strings: a pool name with '$&' must stay literal text
+  const set = (re, v) => { html = html.replace(re, (m, a) => a + attr(v) + '"'); };
+  html = html.replace(/<title>[^<]*<\/title>/, () => `<title>${attr(full)}</title>`);
+  set(/(<meta property="og:title" content=")[^"]*"/, full);
+  set(/(<meta name="twitter:title" content=")[^"]*"/, full);
+  set(/(<meta property="og:description" content=")[^"]*"/, desc);
+  set(/(<meta name="twitter:description" content=")[^"]*"/, desc);
+  set(/(<meta property="og:url" content=")[^"]*"/, url);
+  set(/(<link rel="canonical" href=")[^"]*"/, url);
+  set(/(<meta name="description" content=")[^"]*"/, desc);
+  send(res, 200, html, { 'content-type': TYPES['.html'], 'cache-control': 'no-cache' });
+}
+
 async function staticFile(req, res, url) {
+  const share = SHARE_RE.exec(url.pathname);
+  if (share) return sharePage(req, res, share[1]);
   // nodes run the exact probe code the server runs
   if (url.pathname === '/js/probe.js') return send(res, 200, await readFile(join(ROOT, 'server/lib/probe.js')), { 'content-type': TYPES['.js'], 'cache-control': 'public, max-age=300' });
   let rel;

@@ -302,12 +302,33 @@ export async function lookup(q) {
 export const eventsFor = (key) => getDb().prepare('SELECT * FROM events WHERE pool = ? ORDER BY ts DESC').all(key).map(ev2json);
 const ev2json = (e) => ({ id: e.id, ts: e.ts, pool: e.pool, type: e.type, pct: e.pct, tx: e.tx, actor: e.actor, seenBy: e.seen_by, data: JSON.parse(e.data || '{}') });
 
-export function feed(limit = 50) {
+// feed filters: 'live' = caught by the watch (not chain-history backfill), 'big' = pools that started with >= $10K liquidity
+const FEED_WHERE = {
+  all: '',
+  live: "WHERE json_extract(e.data, '$.backfill') IS NULL",
+  big: 'WHERE p.liq_start >= 10000',
+};
+export function feed(limit = 50, filter = 'all') {
   const d = getDb();
   const counts = new Map(d.prepare("SELECT actor, COUNT(*) n FROM events WHERE type = 'lp_pulled' AND actor IS NOT NULL GROUP BY actor").all().map((r) => [r.actor, r.n]));
-  const events = d.prepare('SELECT * FROM events ORDER BY ts DESC LIMIT ?').all(limit).map(ev2json)
+  const where = FEED_WHERE[filter] ?? '';
+  const events = d.prepare(`SELECT e.* FROM events e LEFT JOIN pools p ON p.key = e.pool ${where} ORDER BY e.ts DESC LIMIT ?`).all(limit).map(ev2json)
     .map((e) => ({ ...e, actorPulls: e.actor ? counts.get(e.actor) ?? 0 : 0, poolInfo: summary(getPool(e.pool)) }));
   return events;
+}
+
+/** What a shared /t/<address> link previews: the newest pool we know for that token or pool, and its latest pull. DB only, no chain calls. */
+let baseIndex = false;
+export function shareInfo(q) {
+  q = String(q).toLowerCase();
+  const d = getDb();
+  if (!baseIndex) { d.exec("CREATE INDEX IF NOT EXISTS pools_base_addr ON pools (lower(json_extract(base, '$.address')))"); baseIndex = true; }
+  const row = d.prepare('SELECT * FROM pools WHERE key = ?').get(q)
+    ?? d.prepare("SELECT * FROM pools WHERE lower(json_extract(base, '$.address')) = ? ORDER BY created_at DESC LIMIT 1").get(q);
+  const p = row2pool(row);
+  if (!p) return null;
+  const ev = d.prepare('SELECT * FROM events WHERE pool = ? ORDER BY ts DESC LIMIT 1').get(p.key);
+  return { name: p.name, status: p.status, liqStart: p.liqStart, event: ev ? ev2json(ev) : null };
 }
 
 /** Wallets that pulled liquidity from more than one pool we watched. */
