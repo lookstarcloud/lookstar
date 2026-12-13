@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Lookstar</title><link rel="stylesheet" href="popup.css"></head>
+<body>
+<header class="top">
+  <div class="brand"><img src="icons/icon48.png" width="26" height="26" alt=""><span data-brand>LOOKSTAR</span></div>
+  <button class="switch" type="button" data-toggle aria-pressed="true"><span class="knob"></span><span class="sw-label">ON</span></button>
+</header>
+<p class="state" data-state>Starting…</p>
+
+<section class="stats" aria-label="Your node">
+  <div><b data-v="points">—</b><span>points</span></div>
+  <div><b data-v="rank">—</b><span>rank</span></div>
+  <div><b data-v="streak">—</b><span>day streak</span></div>
+</section>
+<div class="today"><div class="bar"><i data-today-bar></i></div><p data-today>— of 30 min today for your streak</p></div>
+<div class="days" data-days aria-label="Last 14 days"></div>
+
+<section class="block">
+  <h2>Watchlist <span class="mute" data-wcount></span></h2>
+  <form class="add" data-add><input data-q placeholder="0x… token or pool" spellcheck="false" autocomplete="off" aria-label="Token or pool address"><button type="submit">Watch</button></form>
+  <p class="hint" data-hint>Get a desktop alert within minutes if liquidity is pulled from a token you hold (tokens launched in the last 30 days).</p>
+  <ul class="wl" data-wl></ul>
+  <label class="radar"><input type="checkbox" data-radar> <span><b>Rug radar</b> · alert me on every new LP pull on Robinhood Chain</span></label>
+</section>
+
+<section class="block">
+  <h2>Badges <span class="mute" data-bcount></span></h2>
+  <ul class="badges" data-badges></ul>
+  <p class="witness" data-witness></p>
+</section>
+
+<section class="block">
+  <h2>Invite</h2>
+  <p class="hint">You earn 10% of the online minutes of everyone who starts a node from your link on another network (up to 300 points a day).</p>
+  <div class="row"><input readonly data-invite aria-label="Your invite link"><button type="button" data-copy>Copy</button></div>
+  <div class="row" data-refrow><input data-ref placeholder="Invited? Paste the link" spellcheck="false" aria-label="Invite link you received"><button type="button" data-setref>Save</button></div>
+</section>
+
+<section class="block">
+  <h2>Link a wallet</h2>
+  <div class="row"><input data-wallet placeholder="0x… your wallet" spellcheck="false" aria-label="Wallet address"><button type="button" data-link>Link</button></div>
+  <p class="hint" data-linked>Both sign: this node here, your wallet on the website. No transaction.</p>
+</section>
+
+<details class="block log"><summary>Activity</summary><ol data-log></ol></details>
+<footer><a data-site target="_blank" rel="noopener">Open the site</a><span class="mute" data-id></span></footer>
+<script type="module" src="popup.js"></script>
+</body></html>

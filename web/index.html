@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>%BRAND% — every tab is a lookout for Robinhood Chain</title>
+<meta name="description" content="Open a tab, become a node. Browsers watch fresh Robinhood Chain pools for liquidity pulls and measure the public RPCs. Every alert is confirmed on-chain before it's published.">
+<meta name="theme-color" content="#090909">
+<link rel="canonical" href="%SITE_URL%/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="%BRAND% — every tab is a lookout">
+<meta property="og:description" content="A browser node network watching Robinhood Chain's new pools for LP pulls and its public RPCs for lag. Open data, confirmed on-chain.">
+<meta property="og:url" content="%SITE_URL%/">
+<meta property="og:image" content="%SITE_URL%/img/og.png?v=6d8d958c">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="%BRAND%">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="%BRAND%: every fresh Robinhood Chain pool watched, every LP pull named">
+<meta name="twitter:title" content="%BRAND%: every tab is a lookout for Robinhood Chain">
+<meta name="twitter:description" content="Live rug watch for Robinhood Chain. Every LP pull comes with the transaction and the wallet that did it.">
+<link rel="manifest" href="/site.webmanifest?v=2473ec07">
+<meta name="twitter:image" content="%SITE_URL%/img/og.png?v=6d8d958c">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png?v=15c0823e">
+<link rel="icon" href="/img/favicon.svg?v=f34b8ab7" type="image/svg+xml">
+<link rel="preload" href="/fonts/BigShouldersDisplay-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/site.css?v=9c8a245e">
+<script type="module" src="/js/app.js?v=bd3a8c81"></script>
+</head>
+<body>
+<div class="progress" aria-hidden="true"></div>
+<a class="skip" href="#main">Skip to content</a>
+
+<main id="main">
+<!-- 01 HERO -->
+<section class="hero frame" aria-labelledby="hero-title">
+  <div class="hero-lines" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <header class="nav" id="top">
+    <nav class="links" aria-label="Sections">
+      <a href="#watch">on watch</a>
+      <a href="#how">how it works</a>
+      <a href="#feed">pulled pools</a>
+      <a href="#check">check a token</a>
+      <a href="#rpc">rpc map</a>
+      <a href="#node">run a node</a>
+      <a href="#extension">extension</a>
+    </nav>
+    <button class="node-pill" type="button" data-node-toggle aria-pressed="false"><span class="dot" aria-hidden="true"></span><span class="pill-label">node off</span></button>
+    <a class="brand" href="/" aria-label="%BRAND% home"><svg class="mark live-mark" viewBox="0 0 64 64" aria-hidden="true"><defs>
+<linearGradient id="h1" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#ff9a52"/><stop offset=".45" stop-color="#ff5a14"/><stop offset="1" stop-color="#b8300a"/></linearGradient>
+<linearGradient id="h2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4e6"/><stop offset="1" stop-color="#ffd9b8"/></linearGradient>
+<radialGradient id="h3" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffb27a"/><stop offset=".35" stop-color="#ff5a14"/><stop offset=".4" stop-color="#140806"/><stop offset="1" stop-color="#140806"/></radialGradient><clipPath id="hclip"><path d="M13.5 32.5C20 24.5 26 22 32 22C38 22 44 24.5 50.5 31.5C44 39.5 38 42 32 42C26 42 20 39.5 13.5 32.5Z"/></clipPath></defs><polygon points="27.69,1.30 35.66,17.87 46.74,12.43 44.58,24.59 63.19,27.62 46.13,35.66 50.77,46.14 39.41,44.58 36.24,62.20 28.34,46.13 16.95,51.97 19.42,39.41 0.81,36.38 17.87,28.34 12.83,17.56 24.59,19.42" fill="url(#h1)" stroke="#7a1d05" stroke-width="1" stroke-linejoin="round"/><g class="lid"><path d="M13.5 32.5C20 24.5 26 22 32 22C38 22 44 24.5 50.5 31.5C44 39.5 38 42 32 42C26 42 20 39.5 13.5 32.5Z" fill="url(#h2)" stroke="#140806" stroke-width="1.6" stroke-linejoin="round"/><g clip-path="url(#hclip)"><g class="pupil"><circle cx="33.5" cy="31.6" r="7.2" fill="url(#h3)"/><circle cx="31.4" cy="29.6" r="1.6" fill="#fff4e6"/></g></g></g></svg><span>%BRAND_LC%</span></a>
+  </header>
+  <h1 id="hero-title" class="wordmark-hero"><span class="sr">%BRAND%: every tab is a lookout for Robinhood Chain</span><span aria-hidden="true">%BRAND_UC%</span></h1>
+  <canvas class="glass" aria-hidden="true"></canvas>
+  <canvas class="ring" aria-hidden="true"></canvas>
+  <div class="hero-card glass-card">
+    <p class="hero-kicker"><span class="kick-dot" aria-hidden="true"></span>Live rug watch on Robinhood Chain</p>
+    <p class="hero-lede">Your browser tab watches fresh pools for liquidity pulls</p>
+    <p class="hero-sub">Every pull it catches comes with the transaction and the wallet that did it.</p>
+    <div class="hero-cta">
+      <button class="btn primary sm" type="button" data-node-toggle><span class="btn-label">Start a node</span></button>
+      <a class="btn ghost sm" href="#check">Check a token</a>
+    </div>
+  </div>
+</section>
+
+<!-- 02 ON WATCH (fluted glass + tile grid) -->
+<section class="fluted frame" id="watch" aria-labelledby="watch-title">
+  <div class="flutes" aria-hidden="true"></div>
+  <div class="fluted-in">
+    <p class="tag center"><svg class="mark sm" viewBox="0 0 64 64" aria-hidden="true"><use href="/img/mark.svg#m"></use></svg>on watch now</p>
+    <h2 id="watch-title" class="reveal h-center">Every fresh pool, watched for its first hours</h2>
+    <div class="reveal tiles" data-tiles>
+      <div class="tile ph"></div><div class="tile ph"></div><div class="tile ph"></div><div class="tile ph"></div><div class="tile ph"></div>
+      <div class="tile ph"></div><div class="tile ph"></div><div class="tile ph"></div><div class="tile ph"></div><div class="tile ph"></div>
+    </div>
+    <p class="tiles-note mono" data-tiles-note>Loading pools on watch…</p>
+  </div>
+</section>
+
+<!-- 03 HOW (staggered cards) -->
+<section class="steps-sec frame" id="how" aria-labelledby="how-title">
+  <div class="steps-head">
+    <p class="tag"><svg class="mark sm" viewBox="0 0 64 64" aria-hidden="true"><use href="/img/mark.svg#m"></use></svg>how it works</p>
+    <h2 id="how-title" class="h-two">A tab becomes a lookout <span>in four steps</span></h2>
+    <p class="steps-aside">Nothing reaches the feed on a node's word alone. The server checks the chain itself, every time.</p>
+  </div>
+  <div class="reveal stair" data-flow>
+    <button type="button" class="stair-card s1" data-k="0" aria-pressed="false">
+      <img class="ico3d" src="/img/3d/key.svg?v=d7190b00" alt="" width="120" height="120">
+      <b>Your tab makes a key</b><span>A P-384 key pair is created in this browser. The private half never leaves it.</span>
+    </button>
+    <button type="button" class="stair-card s2" data-k="1" aria-pressed="false">
+      <img class="ico3d" src="/img/3d/eye.svg?v=b3b9b8e3" alt="" width="120" height="120">
+      <b>It reads fresh pools</b><span>Every 20 seconds: up to 4 pools and all 3 public RPCs, timed and signed.</span>
+    </button>
+    <button type="button" class="stair-card s3" data-k="2" aria-pressed="false">
+      <img class="ico3d" src="/img/3d/gear.svg?v=19d82419" alt="" width="120" height="120">
+      <b>The server checks the chain</b><span>A big drop makes it replay every liquidity add and remove since launch.</span>
+    </button>
+    <button type="button" class="stair-card s4 hot" data-k="3" aria-pressed="false">
+      <img class="ico3d" src="/img/3d/check.svg?v=d068be3d" alt="" width="120" height="120">
+      <b>What you get</b><span>A public feed of pulled pools, each with the transaction and the wallet that did it.</span>
+    </button>
+  </div>
+  <div class="stair-detail" data-flow-detail aria-live="polite"></div>
+</section>
+
+<!-- 04 SPLIT: RPC numbers + node CTA -->
+<section class="split frame" id="rpc" aria-labelledby="rpc-title">
+  <div class="reveal split-l">
+    <p class="tag"><svg class="mark sm" viewBox="0 0 64 64" aria-hidden="true"><use href="/img/mark.svg#m"></use></svg>public rpc map</p>
+    <h2 id="rpc-title" class="h-two">Robinhood Chain's free RPCs, <span>measured from real browsers</span></h2>
+    <p class="chip-label">last 24 hours</p>
+    <p class="mega"><span class="m-sm">from</span> <span data-mega-slow>—</span> <span class="m-sm">to</span> <span data-mega-fast>—</span></p>
+    <p class="mega-cap" data-mega-cap>median response, slowest vs fastest public endpoint</p>
+    <div class="split-body">
+      <div class="bars" aria-hidden="true">
+        <div class="bar-col"><span class="bar-v" data-bar-fast-v>—</span><i class="b-white" data-bar-fast></i><span class="bar-n" data-bar-fast-n>—</span></div>
+        <div class="bar-col"><span class="bar-v hot" data-bar-slow-v>—</span><i class="b-orange" data-bar-slow></i><span class="bar-n" data-bar-slow-n>—</span></div>
+        <p class="bar-note"><b data-bar-x>—</b><span>faster on the quickest endpoint</span></p>
+      </div>
+      <ul class="statlist">
+        <li><span class="dots" aria-hidden="true"></span><b data-stat="poolsWatching">—</b><span>pools on watch right now</span></li>
+        <li><span class="dots" aria-hidden="true"></span><b data-stat="pulls24h">—</b><span>LP pulls found in 24h</span></li>
+        <li><span class="dots" aria-hidden="true"></span><b data-stat="samples">—</b><span>RPC samples in 24h</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="reveal split-r" id="join">
+    <div class="blocks" aria-hidden="true"><img src="/img/3d/blocks.svg?v=efd866c8" alt="" width="400" height="400"></div>
+    <div class="pills">
+      <span class="pill-o fill">Run a node from this tab</span>
+      <span class="pill-o">no extension</span><span class="pill-o">no wallet needed</span>
+      <span class="pill-o">stops when you close it</span>
+    </div>
+    <p class="chip-label dark">nodes online now</p>
+    <p class="big-n" data-stat="nodesOnline">—</p>
+    <p class="big-cap"><span data-browsers-word>browsers watching</span> Robinhood Chain right now. Time zones covered: <b data-stat="regionsOnline">—</b></p>
+    <button class="btn black" type="button" data-node-toggle><span class="btn-label">Start a node in this tab</span></button>
+  </div>
+</section>
+
+<!-- 05 FEED -->
+<section class="sec frame" id="feed" aria-labelledby="feed-title">
+  <div class="sec-top">
+    <p class="tag"><svg class="mark sm" viewBox="0 0 64 64" aria-hidden="true"><use href="/img/mark.svg#m"></use></svg>pulled &amp; drained</p>
+    <h2 id="feed-title" class="h-two">Pools that lost their liquidity, <span>with proof</span></h2>
+    <p class="sec-aside mono" data-feed-updated>—</p>
+  </div>
+  <div class="pullers" data-pullers hidden><p class="small mute">Repeat pullers: wallets that pulled more than one pool we watched</p><ol></ol></div>
+  <p class="sr-only" role="status" data-feed-news></p>
+  <ol class="reveal feed-grid" data-feed><li class="empty">Loading the feed…</li></ol>
+  <button class="btn ghost more" type="button" data-more hidden><span class="btn-label">Show all</span></button>
+</section>
+
+<!-- 06 CHECK -->
+<section class="sec frame" id="check" aria-labelledby="check-title">
+  <div class="sec-top">
+    <p class="tag"><svg class="mark sm" viewBox="0 0 64 64" aria-hidden="true"><use href="/img/mark.svg#m"></use></svg>check a token</p>
+    <h2 id="check-title" class="h-two">Before you buy, <span>read its liquidity history</span></h2>
+    <p class="sec-aside">How much was added, how much was taken back out, and by whom. Then it joins the watch for 24 hours.</p>
+  </div>
+  <form class="reveal check-form" data-check-form autocomplete="off">
+    <label for="q" class="sr">Token address, pool address or v4 pool id</label>
+    <div class="field">
+      <svg class="i" aria-hidden="true"><use href="/img/icons.svg#i-search"></use></svg>
+      <input id="q" name="q" class="mono" placeholder="0x… token, pool, or v4 pool id" spellcheck="false" required pattern="^\s*0x[0-9a-fA-F]{40}([0-9a-fA-F]{24})?\s*$">
+      <button class="btn primary" type="submit"><span class="btn-label">Check</span></button>
+    </div>
+    <p class="chips"><span class="mute small">try</span>
+      <button type="button" class="pill-o" data-q="0x3e5091c720f6308b598a8beb26304448466af6b1">DEBTDOG v2 pair</button>
+      <button type="button" class="pill-o" data-q="0x8317b264bd707113f033cbc510a1a6c8d649fdfe0752213eda6bb84a9778c672">DEBTDOG v4 pool</button>
+      <button type="button" class="pill-o" data-q-live>a pool on watch now</button>
+    </p>
+  </form>
+  <ol class="steps" data-steps hidden>
+    <li data-step="find"><span class="st" aria-hidden="true"></span>Find pools</li>
+    <li data-step="read"><span class="st" aria-hidden="true"></span>Read the pool</li>
+    <li data-step="history"><span class="st" aria-hidden="true"></span>Replay liquidity events</li>
+    <li data-step="verdict"><span class="st" aria-hidden="true"></span>Added vs removed</li>
+  </ol>
+  <div class="results" data-results></div>
+  <div class="mywatch card" data-mywatch>
+    <div class="card-head"><h3>Your watchlist</h3><span class="mono mute small" data-mywatch-n></span></div>
+    <ul class="mw-list" data-mw-list></ul>
+    <div class="mw-foot"><button class="btn ghost sm" type="button" data-notify>Alert me in this browser</button><span class="mute small" data-mw-note>Checked every 30 seconds while this page is open. For alerts with the tab closed, use the extension.</span></div>
+  </div>
+</section>
+
+<!-- 07 RPC DETAIL -->
+<section class="sec frame" id="rpc-detail" aria-labelledby="rpcd-title">
+  <div class="sec-top">
+    <p class="tag"><svg class="mark sm" viewBox="0 0 64 64" aria-hidden="true"><use href="/img/mark.svg#m"></use></svg>endpoints</p>
+    <h2 id="rpcd-title" class="h-two">Speed, errors, <span>and blocks behind</span></h2>
+    <p class="sec-aside">Measured by every open tab and by the server. Regions come from browser time zones; we never look up your IP.</p>
+  </div>
+  <div class="reveal rpc-cards" data-rpc-cards><div class="card empty">Loading measurements…</div></div>
+  <div class="rpc-row">
+    <div class="card">
+      <div class="card-head"><h3>Median response</h3><span class="legend mono small" data-legend></span></div>
+      <svg class="spark" data-spark viewBox="0 0 600 160" preserveAspectRatio="none" role="img" aria-label="Median response time per endpoint over time"></svg>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>By region</h3><span class="mono mute small">browser time zone</span></div>
+      <div class="table-wrap"><table class="tbl"><thead><tr><th scope="col">Region</th><th scope="col">Fastest</th><th scope="col" class="r">Samples</th></tr></thead><tbody data-regions></tbody></table></div>
+    </div>
+  </div>
+  <div class="add-rpc card">
+    <div><h3>Use the fastest one in your wallet</h3><p class="mute">Your tab just timed all three. Your wallet will ask you to approve the change.</p></div>
+    <div class="add-rpc-actions">
+      <span class="mono you" data-you>Measuring from this tab…</span>
+      <button class="btn primary" type="button" data-add-rpc disabled><span class="btn-label">Add to wallet</span></button>
+      <button class="btn ghost icon-btn" type="button" data-copy-rpc disabled aria-label="Copy fastest RPC URL"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#i-copy"></use></svg></button>
+    </div>
+  </div>
+</section>
+
+<!-- 08 NODE -->
+<section class="sec frame" id="node" aria-labelledby="node-title">
+  <div class="sec-top">
+    <p class="tag"><svg class="mark sm" viewBox="0 0 64 64" aria-hidden="true"><use href="/img/mark.svg#m"></use></svg>your node</p>
+    <h2 id="node-title" class="h-two">Run a node, <span>watch it work</span></h2>
+    <p class="sec-aside">Points go to one node per network: 1 per minute online, 1 per RPC sample, 2 per pool read that matches the chain. A public scoreboard with no promised value.</p>
+  </div>
+  <div class="reveal node-grid">
+    <div class="console card">
+      <div class="console-top">
+        <button class="power" type="button" data-node-toggle aria-pressed="false" aria-label="Start node"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#i-power"></use></svg></button>
+        <div class="console-stats mono">
+          <div><span class="mute small">status</span><b data-n="status">off</b></div>
+          <div><span class="mute small">node id</span><b data-n="id">not started</b></div>
+          <div><span class="mute small">points</span><b data-n="points">0</b></div>
+          <div><span class="mute small">pool reads</span><b data-n="reads">0</b></div>
+          <div><span class="mute small">rank</span><b data-n="rank">–</b></div>
+        </div>
+      </div>
+      <ol class="log mono" data-log aria-live="off"><li class="mute">Press the power button. Your tab will register a key, ask for work, and start reading.</li></ol>
+      <div class="console-foot">
+        <button class="btn ghost" type="button" data-link><span class="btn-label">Link a wallet to your points</span></button>
+        <span class="mute small" data-link-status>Optional. A plain text signature, no transaction.</span>
+      </div>
+    </div>
+    <div class="card board">
+      <div class="card-head"><h3>Scoreboard</h3><span class="mono mute small">top 50</span></div>
+      <div class="table-wrap"><table class="tbl">
+        <thead><tr><th scope="col">#</th><th scope="col">Who</th><th scope="col" class="r">Points</th><th scope="col" class="r">Hours</th><th scope="col" class="r">Reads</th></tr></thead>
+        <tbody data-board><tr><td colspan="5" class="empty">Loading…</td></tr></tbody>
+      </table></div>
+    </div>
+  </div>
+  <div class="reveal prog" data-prog>
+    <div class="card streak">
+      <div class="card-head"><h3>Streak</h3><span class="mono mute small" data-p-today></span></div>
+      <p class="streak-n"><b data-p-streak>0</b><span>days in a row</span></p>
+      <div class="pbar"><i data-p-bar></i></div>
+      <div class="pdays" data-p-days aria-label="Minutes online, last 14 days"></div>
+      <p class="mute small">30 minutes online in a day keeps the streak alive. Each day pays a bonus of 10 points × your streak, up to 70 a day.</p>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>Badges</h3><span class="mono mute small" data-p-bcount></span></div>
+      <ul class="pbadges" data-p-badges><li>First watch</li><li>One hour on watch</li><li>Full day on watch</li><li>3-day streak</li><li>7-day streak</li><li>100 pool reads</li><li>Eyewitness</li><li>Signed in</li><li>Always on</li><li>Recruiter</li></ul>
+      <p class="small witness" data-p-witness>Start the node above: badges light up as you earn them.</p>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>Invite</h3><span class="mono mute small" data-p-invited></span></div>
+      <p class="mute small">You earn 10% of the online minutes of everyone who starts a node from your link on another network, up to 300 points a day.</p>
+      <div class="copyrow"><input class="mono" readonly data-p-invite aria-label="Your invite link" placeholder="Start your node to get your link"><button class="btn primary sm" type="button" data-p-copy>Copy</button></div>
+    </div>
+  </div>
+  <div class="cando">
+    <div class="card"><h3>What this tab does</h3><ul class="ticks">
+      <li>Asks for up to 4 pools to read every 20 seconds</li>
+      <li>Calls the 3 public Robinhood Chain RPCs and times them</li>
+      <li>Signs each report with a key it made itself</li>
+      <li>Runs <a href="/js/probe.js?v=d0c7c3ce" target="_blank" rel="noopener">probe.js</a>, the same code the server runs</li></ul></div>
+    <div class="card"><h3>What it can't do</h3><ul class="ticks no">
+      <li>See your other tabs, history, or passwords</li>
+      <li>Touch your wallet or sign anything for you</li>
+      <li>Run after you close the tab (the extension can)</li>
+      <li>Mine, or send more than a few dozen small requests a minute</li></ul></div>
+  </div>
+</section>
+
+<!-- 08b EXTENSION -->
+<section class="sec frame" id="extension" aria-labelledby="ext-title">
+  <div class="sec-top">
+    <p class="tag"><svg class="mark sm" viewBox="0 0 64 64" aria-hidden="true"><use href="/img/mark.svg#m"></use></svg>browser extension</p>
+    <h2 id="ext-title" class="h-two">Close the tab, <span>keep the lookout</span></h2>
+    <p class="sec-aside">The same node code as this page, running in the background. It also pings you within minutes when a token you hold, launched in the last 30 days, loses its liquidity.</p>
+  </div>
+  <div class="reveal ext-grid">
+    <div class="card ext-feats">
+      <ul class="ext-list">
+        <li><b>Rug alerts for your bag</b><span>Add a token or pool. If its LP gets pulled, a desktop notification names the wallet within minutes.</span></li>
+        <li><b>Rug radar</b><span>Optional: one alert for every new LP pull on Robinhood Chain.</span></li>
+        <li><b>Always-on node</b><span>Reports every 30 seconds with the tab closed. Streak minutes, badges and the Always on badge.</span></li>
+        <li><b>Nothing extra</b><span>Permissions: storage, alarms, notifications. It can reach this site and the 3 public RPCs, nothing else. No access to your tabs or wallet.</span></li>
+      </ul>
+    </div>
+    <div class="card ext-get">
+      <h3>Install in 30 seconds</h3>
+      <ol class="ext-steps">
+        <li>Download the zip and unzip it.</li>
+        <li>Open <code class="mono">chrome://extensions</code> and turn on Developer mode.</li>
+        <li>Click <b>Load unpacked</b> and pick the unzipped folder. Works in Chrome, Brave and Edge.</li>
+      </ol>
+      <a class="btn primary" href="/downloads/%BRAND_LC%-extension.zip" download>Download the extension</a>
+      <p class="mute small">Chrome Web Store listing comes after launch. The zip is built from the public source, nothing minified.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 09 DATA + FAQ -->
+<section class="sec frame" id="data" aria-labelledby="data-title">
+  <div class="sec-top">
+    <p class="tag"><svg class="mark sm" viewBox="0 0 64 64" aria-hidden="true"><use href="/img/mark.svg#m"></use></svg>open data</p>
+    <h2 id="data-title" class="h-two">Everything here is an endpoint, <span>no key needed</span></h2>
+  </div>
+  <div class="reveal data-grid">
+    <ul class="endpoints">
+      <li><code class="mono">/api/feed</code><span class="mute">Confirmed pulls and drains, with tx and wallet</span><button class="copy" type="button" data-copy="%SITE_URL%/api/feed" aria-label="Copy feed URL"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#i-copy"></use></svg></button></li>
+      <li><code class="mono">/api/watch</code><span class="mute">Pools on watch and their state</span><button class="copy" type="button" data-copy="%SITE_URL%/api/watch" aria-label="Copy watch URL"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#i-copy"></use></svg></button></li>
+      <li><code class="mono">/api/status</code><span class="mute">RPC map: p50, p95, lag, errors, regions</span><button class="copy" type="button" data-copy="%SITE_URL%/api/status" aria-label="Copy status URL"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#i-copy"></use></svg></button></li>
+      <li><code class="mono">/api/stats</code><span class="mute">Network counters</span><button class="copy" type="button" data-copy="%SITE_URL%/api/stats" aria-label="Copy stats URL"><svg class="i" aria-hidden="true"><use href="/img/icons.svg#i-copy"></use></svg></button></li>
+    </ul>
+    <div class="faq">
+      <details><summary>What counts as an "LP pull"?</summary><p>When at least half of all liquidity ever added to a pool has been taken back out by its providers. We read it from the chain's own events (v2 LP burns, v3 Burn, v4 ModifyLiquidity). Price falling from selling is not a pull.</p></details>
+      <details><summary>Why can't a node fake an alert?</summary><p>A node's reading can only make the server look sooner. Only the server's own chain check can write to the feed, and the feed links the transaction.</p></details>
+      <details><summary>Does a clean result mean a token is safe?</summary><p>No. It means liquidity hasn't been pulled so far. Teams can still sell, tax, or pull later. Information, not financial advice.</p></details>
+      <details><summary>What about Pons bonding curves?</summary><p>Curves have no LP to pull. Nodes watch how much the curve holds and flag it if 80% or more drains away.</p></details>
+      <details><summary>Do points turn into a token?</summary><p>Nothing is promised. Points show who helped watch.</p></details>
+      <details><summary>Why install the extension?</summary><p>A tab only watches while it is open. The extension runs the same signed node in the background and sends a desktop alert when a pool on your watchlist loses its liquidity. It asks for storage, alarms and notifications only.</p></details>
+      <details><summary>Does it work on my phone?</summary><p>Yes, while the tab stays open and the screen is on. Phones pause background tabs, so a desktop tab watches longer.</p></details>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot frame">
+  <div class="foot-cols">
+    <a class="brand" href="/"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="/img/mark.svg#m"></use></svg><span>%BRAND_LC%</span></a>
+    <nav aria-label="Footer"><a href="#watch">on watch</a><a href="#how">how it works</a><a href="#feed">pulled pools</a><a href="#check">check a token</a><a href="#rpc">rpc map</a><a href="#node">run a node</a><a href="#extension">extension</a><a href="#data">open data</a></nav>
+    <p class="mute small">Pool data: <a href="https://www.geckoterminal.com/robinhood/pools" target="_blank" rel="noopener">GeckoTerminal</a> + Robinhood Chain RPCs. Not financial advice. Some pools hold stock tokens, which are not available to US persons.</p>
+  </div>
+  <p class="foot-word" aria-hidden="true">%BRAND_UC%</p>
+</footer>
+<div class="toast" role="status" aria-live="polite" data-toast></div>
+</body>
+</html>

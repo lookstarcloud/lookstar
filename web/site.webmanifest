@@ -1,0 +1,13 @@
+{
+  "name": "Lookstar",
+  "short_name": "Lookstar",
+  "description": "Live rug watch for Robinhood Chain",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090909",
+  "theme_color": "#090909",
+  "icons": [
+    { "src": "/img/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "/img/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

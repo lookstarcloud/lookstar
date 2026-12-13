@@ -1,0 +1,25 @@
+{
+  "name": "lookstar",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Lookstar: every open tab is a lookout. A browser node network that watches Robinhood Chain's new pools and public RPCs",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "local": "node --disable-warning=ExperimentalWarning server/index.js",
+    "test": "node --disable-warning=ExperimentalWarning --test \"test/unit/*.test.js\"",
+    "test:live": "node --disable-warning=ExperimentalWarning --test --test-timeout=240000 \"test/live/*.test.js\"",
+    "bump": "node tools/bump-versions.mjs",
+    "build:ext": "node tools/build-ext.mjs"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "viem": "^2.58.13"
+  },
+  "devDependencies": {
+    "geist": "^1.10.0",
+    "lucide-static": "^1.91.0"
+  }
+}
