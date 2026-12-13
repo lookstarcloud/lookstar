@@ -30,6 +30,17 @@ npm run build:ext    # browser extension -> build/extension + web/downloads/*.zi
 
 After you change any file in `web/`, run `npm run bump` so browsers pick up the new version.
 
+## Command line
+
+```sh
+npx lookstar check <token|pool>   # LP history and who pulled it
+npx lookstar feed 20              # latest pulls with tx and wallet
+npx lookstar watch <pool>         # alert in the terminal when a pool loses its LP
+npx lookstar rpc                  # public RPC health
+```
+
+The CLI lives in [`cli/`](cli/) and only reads the open API below.
+
 ## Open data
 
 No key needed:

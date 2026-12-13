@@ -4,6 +4,7 @@
 // Only pools created inside the window count, so "all liquidity ever added" is complete. Pools must pair with WETH or USDG
 // and must have had real liquidity (GeckoTerminal reserve >= MIN_USD at some point, or >= MIN_ETH WETH in the pool).
 //   DB_PATH=build/seed/backfill.sqlite node tools/backfill-v4.mjs [days=14]
+import { readFileSync, writeFileSync } from 'node:fs';
 import { getDb } from '../server/lib/db.js';
 import { V4 } from '../server/config.js';
 import { rpc, blockNumber, blocksPerSecond } from '../server/lib/rpc.js';
@@ -15,9 +16,12 @@ const T_MODIFY = '0xf208f4912782fd25c7f114ca3723a2d5dd6f3bcc3ac8db5af63baa85f711
 const QUOTES = { '0x0bd7d308f8e1639fab988df18a8011f41eacad73': 'WETH', '0x0000000000000000000000000000000000000000': 'ETH' };
 const d = getDb();
 
-const head = await blockNumber();
+// a resumed run keeps the same block window, so the pool list and batch order match
+const saved = (() => { try { return JSON.parse(readFileSync('build/seed/v4-progress.json', 'utf8')); } catch { return null; } })();
+const same = saved && saved.days === days;
+const head = same ? saved.head : await blockNumber();
 const bps = await blocksPerSecond();
-const from = Math.max(0, Math.floor(head - days * 86400 * bps));
+const from = same ? saved.from : Math.max(0, Math.floor(head - days * 86400 * bps));
 console.log(`blocks ${from}..${head} (~${days} days at ${bps.toFixed(2)} blocks/s)`);
 
 // polite log fetching: small windows, retry with backoff on 429 / timeouts (public RPCs rate-limit big scans)
@@ -31,9 +35,9 @@ async function logs(filter, from, to, step = 100_000) {
         out.push(...(await rpc('eth_getLogs', [{ ...filter, fromBlock: '0x' + a.toString(16), toBlock: '0x' + b.toString(16) }])));
         break;
       } catch (e) {
-        if (tries >= 6) throw e;
         if (String(e.code) !== '429' && step > 5_000) { step = Math.floor(step / 2); return out.concat(await logs(filter, a, to, step)); }
-        await sleep(1500 * (tries + 1));
+        if (tries >= 12) throw e;
+        await sleep(Math.min(30_000, 2000 * 2 ** Math.min(tries, 4))); // rate limited: back off, then retry
       }
     }
     a = b + 1;
@@ -81,7 +85,7 @@ for (const p of pulled) {
   if (d.prepare('SELECT 1 FROM events WHERE pool = ?').get(p.id)) { skipped++; continue; }
   // a real launch, not a test pool: GeckoTerminal knows it and saw liquidity, or it paired with WETH/ETH
   let g = null;
-  try { g = await poolById(p.id); } catch { /* gecko busy */ }
+  if (process.env.GECKO === '1') { try { g = await poolById(p.id); } catch { /* gecko busy */ } } // off by default: its rate limit is the bottleneck
   const quoteSide = QUOTES[p.c0] || QUOTES[p.c1];
   if (!g && !quoteSide) { skipped++; continue; }
   const base = QUOTES[p.c0] ? p.c1 : p.c0;
@@ -106,8 +110,12 @@ for (const p of pulled) {
 // only the liquidity changes of pools created in the window, 50 pool ids per filter (topic1 OR-list).
 // Results are saved after every batch, so a stop keeps what was found.
 const ids = [...pools.keys()];
+// resume: remember the last finished batch per window start, so a stop does not redo the scan
+const PROG = 'build/seed/v4-progress.json';
+const startAt = same && saved.count === ids.length ? saved.next : 0;
+if (startAt) console.log('resuming at batch', startAt / 50);
 let changes = 0, pulledN = 0;
-for (let i = 0; i < ids.length; i += 50) {
+for (let i = startAt; i < ids.length; i += 50) {
   const batch = ids.slice(i, i + 50);
   const first = Math.min(...batch.map((k) => pools.get(k).block));
   const mods = await logs({ address: V4.poolManager, topics: [T_MODIFY, batch] }, first, head, 2_000_000);
@@ -122,6 +130,7 @@ for (let i = 0; i < ids.length; i += 50) {
   const pulled = batch.map((k) => pools.get(k)).filter((p) => p.added > 0n && p.removed * 2n >= p.added);
   pulledN += pulled.length;
   await save(pulled);
+  writeFileSync(PROG, JSON.stringify({ days, head, from, count: ids.length, next: i + 50 }));
   if ((i / 50) % 10 === 0) console.log(`… ${Math.min(ids.length, i + 50)} of ${ids.length} pools · ${changes} liquidity changes · ${pulledN} pulled · ${added} saved`);
 }
 console.log('liquidity changes:', changes, '· pools with >= 50% removed:', pulledN);

@@ -28,6 +28,27 @@ export async function rpc(method, params) {
 export const blockNumber = async () => Number(BigInt(await rpc('eth_blockNumber', [])));
 export const getBlock = (n) => rpc('eth_getBlockByNumber', ['0x' + n.toString(16), false]);
 
+// eth_getLogs over history only works on the official endpoint: dRPC's free plan allows 100-block ranges and
+// PublicNode wants a token for archive reads. The official one rate-limits bursts, so calls are paced
+// (one slot every LOG_GAP ms across the whole process) and a 429 waits instead of splitting into more calls.
+const LOG_URL = (RPCS.find((e) => e.id === 'official') || RPCS[0]).url;
+const LOG_GAP = 300;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let nextSlot = 0;
+async function logsCall(params, deadline) {
+  for (let tries = 0; ; tries++) {
+    const slot = Math.max(Date.now(), nextSlot);
+    nextSlot = slot + LOG_GAP;
+    if (slot > deadline) throw new Error('slow');
+    await sleep(slot - Date.now());
+    try { return (await rpcAt(LOG_URL, 'eth_getLogs', params, 15_000)).result; } catch (e) {
+      const back = 1000 * 2 ** tries;
+      if (e.code === '429' && tries < 5 && Date.now() + back < deadline) { await sleep(back); continue; }
+      throw e;
+    }
+  }
+}
+
 /** getLogs split into chunks if the endpoint complains about range/size. */
 export async function getLogs({ address, topics, fromBlock, toBlock, deadline = Infinity }) {
   const out = [];
@@ -37,11 +58,10 @@ export async function getLogs({ address, topics, fromBlock, toBlock, deadline = 
     if (Date.now() > deadline) throw new Error('slow'); // a deadline really stops the replay, not just the wait
     const to = Math.min(toBlock, from + step - 1);
     try {
-      const logs = await rpc('eth_getLogs', [{ address, topics, fromBlock: '0x' + from.toString(16), toBlock: '0x' + to.toString(16) }]);
-      out.push(...logs);
+      out.push(...await logsCall([{ address, topics, fromBlock: '0x' + from.toString(16), toBlock: '0x' + to.toString(16) }], deadline));
       from = to + 1;
     } catch (e) {
-      if (step <= 2000) throw e;
+      if (e.code === '429' || e.message === 'slow' || step <= 2000) throw e; // only a too-big answer is fixed by a smaller range
       step = Math.floor(step / 4);
     }
   }

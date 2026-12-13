@@ -1,0 +1,15 @@
+{
+  "name": "lookstar",
+  "version": "0.1.0",
+  "description": "Robinhood Chain rug watch from your terminal: check a token's LP history, see who pulled liquidity, watch pools, and compare public RPCs.",
+  "bin": { "lookstar": "bin/lookstar.js" },
+  "files": ["bin/", "README.md", "LICENSE"],
+  "type": "module",
+  "engines": { "node": ">=18" },
+  "keywords": ["robinhood-chain", "rug", "rugpull", "liquidity", "lp", "uniswap", "defi", "cli", "onchain"],
+  "homepage": "https://lookstar.cloud",
+  "repository": { "type": "git", "url": "git+https://github.com/lookstarcloud/lookstar.git", "directory": "cli" },
+  "bugs": { "url": "https://github.com/lookstarcloud/lookstar/issues" },
+  "author": "lookstarcloud",
+  "license": "MIT"
+}
