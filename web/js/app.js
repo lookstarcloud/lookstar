@@ -1,6 +1,7 @@
 import { startRing } from './ring.js?v=7db3c2c5';
 import { startGlass } from './glass.js?v=efa4450f';
 import { startTopo } from './topo.js?v=6ceac0d9';
+import { startStars } from './stars.js?v=859d4250';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -46,6 +47,7 @@ addEventListener('resize', onScroll, { passive: true });
 onScroll();
 
 // ---------- hero ----------
+startStars($('.stars'));
 const glassOn = startGlass($('.glass'));
 if (!glassOn) $('.glass')?.remove();
 startTopo();

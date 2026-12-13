@@ -562,3 +562,6 @@ th, .bar-n, .stamp, .tag, .url, .rpc-card .url, a.mono { font-size: max(13px, 1e
 .mw-list .mw-empty { display: block; grid-column: 1 / -1; }
 :root { --mute: #a39890; }
 @media (max-width: 480px) { #join .blocks { display: none; } }
+
+/* hero starfield in the logo shape (web/js/stars.js): behind the wordmark and the glass */
+.stars { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
