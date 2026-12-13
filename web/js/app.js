@@ -24,7 +24,7 @@ const usd = (v) => (v === null || v === undefined || !isFinite(v) ? '—' : v >=
 const get = async (u) => { const r = await fetch(u, { headers: { accept: 'application/json' } }); const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || 'Request failed (' + r.status + ')'), { status: r.status }); return j; };
 
 let toastT;
-function toast(msg) { const t = $('[data-toast]'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200); }
+function toast(msg) { const t = $('[data-toast]'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); $('[data-welcome]') && ($('[data-welcome]').hidden = true); toastT = setTimeout(() => t.classList.remove('show'), Math.max(2200, String(msg).length * 60)); }
 async function copy(text, btn) {
   try { await navigator.clipboard.writeText(text); } catch { const ta = document.createElement('textarea'); ta.value = text; document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
   toast('Copied ✓');
@@ -115,7 +115,9 @@ $$('[data-feed-f]').forEach((b) => b.addEventListener('click', () => {
 async function loadFeed() {
   const ol = $('[data-feed]');
   try {
-    const { events, pullers } = await get('/api/feed' + (feedFilter !== 'all' ? '?f=' + feedFilter : ''));
+    const my = feedFilter;
+    const { events, pullers } = await get('/api/feed' + (my !== 'all' ? '?f=' + my : ''));
+    if (my !== feedFilter) return; // a newer filter is already loading
     const pb = $('[data-pullers]');
     pb.hidden = !pullers?.length;
     if (pullers?.length) $('ol', pb).innerHTML = pullers.map((x) => `<li><a class="mono" href="${EXP}/address/${esc(x.actor)}" target="_blank" rel="noopener">${short(x.actor)}</a><b>${x.n} pulls</b><span class="mute small">last ${ago(x.last)}</span></li>`).join('');
@@ -180,6 +182,7 @@ async function runCheck(q) {
     await wait(250);
     setStep('verdict', 'done');
     box.innerHTML = out.pools.map(resultCard).join('') + shareBar(q, out.pools);
+    rememberCheck(q, out.pools);
     setSharePath(q);
     loadWatch();
   } catch (e) {
@@ -219,6 +222,24 @@ function resultCard(x) {
   return `<article class="result"><div><h3>${name}</h3><p class="meta mono">${esc(p.key)}</p><button class="btn ghost sm watch-btn" type="button" data-watch="${esc(p.key)}" data-watch-name="${esc(g.name || p.name || '')}" aria-pressed="${watching}">${watching ? 'On your watchlist' : 'Watch this pool'}</button></div><span class="verdict ${cls}">${esc(verdict)}</span>
     <dl class="facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>${holders}${failed}${partial}${note}</article>`;
 }
+// ---------- your recent checks (this browser) ----------
+function recentChecks() { try { return JSON.parse(lsGet('recent') || '[]'); } catch { return []; } }
+function rememberCheck(q, list) {
+  const x = (list || []).find((r) => r.pool) || {};
+  const h = x.history || {};
+  const name = x.gecko?.name || x.pool?.name || short(q);
+  const v = h.ratio >= 0.5 ? 'pulled ' + pct(h.ratio) : h.kind && !h.error && h.kind !== 'curve' ? 'LP still in' : '';
+  lsSet('recent', JSON.stringify([{ q: q.toLowerCase(), name, v, ts: Date.now() }, ...recentChecks().filter((r) => r.q !== q.toLowerCase())].slice(0, 6)));
+  renderRecent();
+}
+function renderRecent() {
+  const box = $('[data-recent]'); const list = recentChecks();
+  box.hidden = !list.length;
+  box.innerHTML = '<span class="mute small">your recent checks</span>' + list.map((r) => `<button type="button" class="pill-o" data-q-recent="${esc(r.q)}">${esc(r.name)}${r.v ? ` <span class="${r.v.startsWith('pulled') ? 'rc-bad' : 'rc-ok'}">· ${esc(r.v)}</span>` : ''}</button>`).join('');
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-q-recent]'); if (b) { $('#q').value = b.dataset.qRecent; runCheck(b.dataset.qRecent).then(focusResults); } });
+renderRecent();
+
 // every check gets its own link: /t/<address> opens the page on that check, with a preview that says what we know
 const shareUrl = (q) => location.origin + '/t/' + q.toLowerCase();
 function setSharePath(q) { try { history.replaceState(null, '', '/t/' + q.toLowerCase() + '#check'); } catch { /* */ } }
@@ -226,16 +247,16 @@ function shareBar(q, list) {
   const x = (list || []).find((r) => r.pool) || {};
   const h = x.history || {}, g = x.gecko || {};
   const name = g.name || x.pool?.name || q.slice(0, 6) + '…' + q.slice(-4);
-  const line = h.ratio >= 0.5 ? `${name}: LP pulled ${pct(h.ratio)}${h.actor ? ' by ' + short(h.actor) : ''}.` : h.kind && !h.error && h.kind !== 'curve' ? `${name}: ${h.ratio > 0 ? pct(h.ratio) + ' of its LP removed so far' : 'LP intact so far'}.` : `Checked ${name} on Robinhood Chain.`;
+  const line = h.ratio >= 0.5 ? `${name}: LP pulled ${pct(h.ratio)}${h.actor ? ' by ' + short(h.actor) : ''}.` : h.kind && !h.error && h.kind !== 'curve' ? `${name}: ${h.ratio > 0 ? pct(h.ratio) + ' of its LP removed so far' : 'no LP pulled yet (it still can be)'}.` : `Checked ${name} on Robinhood Chain.`;
   const text = `${line}\nCheck any Robinhood Chain token before you buy:`;
   const intent = 'https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(shareUrl(q));
   return `<div class="share-bar"><span class="mute small">Share this check</span><span class="mono small share-url">${esc(shareUrl(q).replace(/^https?:\/\//, ''))}</span>
     <button type="button" class="btn ghost sm" data-copy-share="${esc(shareUrl(q))}">Copy link</button>
-    <a class="btn ghost sm" href="${esc(intent)}" target="_blank" rel="noopener">Post on X</a></div>`;
+    <a class="btn ghost sm" href="${esc(intent)}" target="_blank" rel="noopener">Post on X</a>${x.pool && h.ratio < 0.5 && lsGet('push') !== 'on' && pushOk ? `<button type="button" class="btn primary sm" data-watch-alert="${esc(x.pool.key)}" data-watch-name="${esc(name)}">Watch + alert me</button>` : ''}</div>`;
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-copy-share]'); if (!b) return;
-  navigator.clipboard?.writeText(b.dataset.copyShare).then(() => toast('Link copied'), () => toast('Copy failed. Select the link and copy it.'));
+  copy(b.dataset.copyShare, b);
 });
 // hero: paste and check without scrolling first
 $('[data-hero-check]')?.addEventListener('submit', (e) => {
@@ -243,7 +264,8 @@ $('[data-hero-check]')?.addEventListener('submit', (e) => {
   const v = $('#hq').value.trim();
   $('#q').value = v;
   $('#check').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
-  runCheck(v).then(focusResults);
+  const hb = $('[data-hero-check] .btn'); hb.classList.add('busy');
+  runCheck(v).then(focusResults).finally(() => hb.classList.remove('busy'));
 });
 const focusResults = () => { const r = $('[data-results]'); r.tabIndex = -1; r.focus({ preventScroll: true }); };
 $('[data-check-form]').addEventListener('submit', (e) => { e.preventDefault(); runCheck($('#q').value).then(focusResults); });
@@ -466,7 +488,7 @@ $('[data-p-copy]').addEventListener('click', async () => { if (!$('[data-p-invit
 function lsGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch { /* */ } }
 function myWatch() { try { return JSON.parse(lsGet('watchlist') || '[]'); } catch { return []; } }
-function setWatch(list) { lsSet('watchlist', JSON.stringify(list.slice(-20))); renderWatch(); }
+function setWatch(list) { const v = JSON.stringify(list.slice(-20)); lsSet('watchlist', v); if (lsGet('watchlist') !== v) toast('This browser blocks site storage, so the watchlist can\'t be saved.'); renderWatch(); }
 let watchState = new Map();
 function renderWatch() {
   const list = myWatch();
@@ -476,10 +498,14 @@ function renderWatch() {
   $('[data-mw-list]').innerHTML = list.map((w) => {
     const st = watchState.get(w.key);
     const bad = st && st.status !== 'watching';
-    return `<li><button type="button" class="pbtn" data-check-pool="${esc(w.key)}">${esc(w.name || short(w.key))}</button><span class="mw-st ${bad ? 'bad' : ''}">${!st ? 'on watch' : st.status === 'pulled' ? 'LP pulled' : st.status === 'drained' ? 'drained' : 'liquidity in'}</span><button type="button" class="mw-rm" data-unwatch="${esc(w.key)}" aria-label="Stop watching ${esc(w.name)}">×</button></li>`;
+    return `<li><button type="button" class="pbtn" data-check-pool="${esc(w.key)}">${esc(w.name || short(w.key))}</button><span class="mw-st ${bad ? 'bad' : ''}">${!st ? 'on watch' : st.status === 'pulled' ? 'LP pulled' : st.status === 'drained' ? 'drained' : st.status === 'watching' ? 'liquidity still in' : 'watch ended · check again'}</span><button type="button" class="mw-rm" data-unwatch="${esc(w.key)}" aria-label="Stop watching ${esc(w.name)}">×</button></li>`;
   }).join('');
   $$('[data-watch]').forEach((b) => { const on = list.some((w) => w.key === b.dataset.watch); b.setAttribute('aria-pressed', String(on)); b.textContent = on ? 'On your watchlist' : 'Watch this pool'; });
-  $('[data-notify]').hidden = !('Notification' in window) || Notification.permission === 'granted';
+  const pushOn = lsGet('push') === 'on';
+  $('[data-notify]').hidden = pushOn || !pushOk;
+  $('[data-push-off]').hidden = !pushOn;
+  $('[data-mw-note]').textContent = pushOn ? 'Alerts on: you get a notification within minutes when a pool on this list is pulled, even with this tab closed (the browser must be running).' : !pushOk ? 'This browser can\'t send alerts with the tab closed. Keep this tab open, or use the extension.' : 'One click, no signup. Your browser gets a notification within minutes of a pull on this list.';
+  if (pushOn) syncPush();
 }
 document.addEventListener('click', (e) => {
   const w = e.target.closest('[data-watch]');
@@ -491,7 +517,64 @@ document.addEventListener('click', (e) => {
   const u = e.target.closest('[data-unwatch]');
   if (u) setWatch(myWatch().filter((x) => x.key !== u.dataset.unwatch));
 });
-$('[data-notify]').addEventListener('click', async () => { try { const r = await Notification.requestPermission(); toast(r === 'granted' ? 'Browser alerts on ✓' : 'Alerts blocked in browser settings.'); } catch { /* */ } renderWatch(); });
+// ---------- push alerts (work with the tab closed) ----------
+const pushOk = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const b64u = (s) => { const b = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)); return Uint8Array.from(b, (c) => c.charCodeAt(0)); };
+const post = async (u, body) => { const r = await fetch(u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Request failed (' + r.status + ')'); return j; };
+let syncT, synced = '';
+function syncPush() {
+  const sig = myWatch().map((w) => w.key).join(',');
+  if (sig === synced) return; // only when the list changed (and once per page load)
+  synced = sig;
+  clearTimeout(syncT);
+  syncT = setTimeout(async () => {
+    try {
+      const reg = await navigator.serviceWorker.getRegistration('/');
+      const sub = await reg?.pushManager.getSubscription();
+      if (!sub) { lsSet('push', ''); renderWatch(); return; }
+      await post('/api/push/subscribe', { sub: sub.toJSON(), pools: myWatch().map((w) => w.key) });
+    } catch { synced = ''; /* the next render retries */ }
+  }, 600);
+}
+async function enablePush() {
+  const btn = $('[data-notify]');
+  btn.classList.add('busy'); btn.disabled = true;
+  try { await enablePushInner(); } finally { btn.classList.remove('busy'); btn.disabled = false; }
+}
+async function enablePushInner() {
+  if (!pushOk) return toast('This browser can\'t do background alerts. Keep this tab open, or use the extension.');
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') return toast('Notifications are blocked for this site in your browser settings.');
+  try {
+    const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+    await navigator.serviceWorker.ready;
+    const { pushKey } = await get('/api/config');
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(pushKey) });
+    await post('/api/push/subscribe', { sub: sub.toJSON(), pools: myWatch().map((w) => w.key) });
+    lsSet('push', 'on');
+    toast('Alerts on ✓ You\'ll hear about it even with this tab closed.');
+  } catch (e) {
+    const brave = navigator.brave && await navigator.brave.isBrave?.().catch(() => false);
+    toast(brave ? 'Brave: turn on "Use Google services for push messaging" in brave://settings/privacy, then try again.' : 'Couldn\'t turn on alerts: ' + (e.message || 'push service unavailable'));
+  }
+  renderWatch();
+}
+async function disablePush() {
+  try {
+    const reg = await navigator.serviceWorker.getRegistration('/');
+    const sub = await reg?.pushManager.getSubscription();
+    if (sub) { await post('/api/push/unsubscribe', { endpoint: sub.endpoint }).catch(() => {}); await sub.unsubscribe(); }
+  } catch { /* */ }
+  lsSet('push', ''); toast('Alerts off.'); renderWatch();
+}
+$('[data-notify]').addEventListener('click', enablePush);
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-watch-alert]'); if (!b) return;
+  if (!myWatch().some((w) => w.key === b.dataset.watchAlert)) setWatch([...myWatch(), { key: b.dataset.watchAlert, name: b.dataset.watchName }]);
+  await enablePush();
+  if (lsGet('push') === 'on') b.remove();
+});
+$('[data-push-off]').addEventListener('click', disablePush);
 async function checkAlerts() {
   const list = myWatch(); if (!list.length) return;
   const since = Math.max(Number(lsGet('alertsSince')) || 0, Date.now() - 10 * 60_000); // never replay old pulls as new
@@ -504,7 +587,7 @@ async function checkAlerts() {
       const name = ev.poolInfo?.name || list.find((w) => w.key === ev.pool)?.name || 'A pool you watch';
       const text = `${ev.type === 'lp_pulled' ? 'LP pulled' : 'Drained'}: ${name}, ${Math.round((ev.pct || 0) * 100)}% gone${ev.actor ? ' by ' + short(ev.actor) : ''}`;
       toast(text);
-      if ('Notification' in window && Notification.permission === 'granted') { try { new Notification(text, { body: 'This pool is on your watchlist.', icon: '/img/apple-touch-icon.png', tag: 'ev' + ev.id }); } catch { /* */ } }
+      if (lsGet('push') !== 'on' && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(text, { body: 'This pool is on your watchlist.', icon: '/img/apple-touch-icon.png', tag: 'ev' + ev.id }); } catch { /* */ } }
     }
     lsSet('alertsSince', String(Math.max(newest, Date.now() - 60_000)));
     renderWatch();
@@ -574,3 +657,29 @@ if (/^[0-9a-f]{20}$/.test(L.id || '') && /^0x[0-9a-f]{40}$/.test(L.wallet) && Nu
     if (!raf) raf = requestAnimationFrame(step);
   }, { passive: true });
 })();
+
+// ---------- since your last visit ----------
+{
+  const last = Number(lsGet('lastVisit')) || 0;
+  const mark = () => lsSet('lastVisit', String(Date.now()));
+  mark(); setInterval(mark, 60_000);
+  if (last && Date.now() - last > 30 * 60_000) (async () => {
+    try {
+      const watch = myWatch();
+      const [s, mine] = await Promise.all([get('/api/since?ts=' + last), watch.length ? get(`/api/alerts?pools=${watch.map((w) => w.key).join(',')}&since=${last}`) : { events: [] }]);
+      if (!s.pulls && !mine.events.length) return;
+      const box = $('[data-welcome]');
+      $('[data-welcome-ago]', box).textContent = ago(last);
+      $('[data-welcome-n]', box).textContent = mine.events.length ? `${mine.events.length} pull${mine.events.length > 1 ? 's' : ''} on your watchlist · ${s.pulls.toLocaleString()} on the chain` : `${s.pulls.toLocaleString()} LP pull${s.pulls === 1 ? '' : 's'} caught on Robinhood Chain`;
+      const seenN = new Set();
+      const rows = [...mine.events.slice(0, 3).map((e) => ({ pool: e.pool, name: e.poolInfo?.name, pct: e.pct, mine: true })), ...s.top.map((t) => ({ pool: t.pool, name: t.name, pct: t.pct, usd: t.liqStart }))]
+        .filter((x) => { const k = x.name || x.pool; if (seenN.has(k)) return false; seenN.add(k); return true; }).slice(0, 4);
+      $('[data-welcome-list]', box).innerHTML = rows.map((r) => `<li><button type="button" class="pbtn" data-check-pool="${esc(r.pool)}">${esc(r.name || short(r.pool))}</button><span>${r.mine ? 'on your list · ' : ''}${r.usd ? 'started with ' + usd(r.usd) + ' · ' : ''}${pct(r.pct)} pulled</span></li>`).join('');
+      box.hidden = false;
+    } catch { /* quiet */ }
+  })();
+  $('[data-welcome-x]').addEventListener('click', () => { $('[data-welcome]').hidden = true; });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('[data-welcome]').hidden = true; });
+  $('[data-welcome-go]').addEventListener('click', () => { $('[data-welcome]').hidden = true; });
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-welcome] [data-check-pool]')) $('[data-welcome]').hidden = true; });
+}

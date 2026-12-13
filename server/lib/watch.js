@@ -7,6 +7,7 @@ import { plan, parse, depth, dropFrom, kindOf, isAddr, isPoolId } from './probe.
 import { rpc, rpcAt, blockNumber, blocksPerSecond, getLogs } from './rpc.js';
 import { RPCS } from '../config.js';
 import { recordWitnesses } from './progress.js';
+import { notifyPull, heldPools } from './push.js';
 
 const T_TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
 const T_V3_MINT = '0x7a53080ba414158be7ec69b987b5fb7d07dee101fe85488f0853ae16239d0bde';
@@ -117,6 +118,7 @@ export function serverReading(key, maxAgeMs = 300_000) {
 // confirmations run one at a time, at most once a minute per pool
 const pending = new Set();
 const lastConfirm = new Map();
+setInterval(() => { const old = Date.now() - 3_600_000; for (const [k, t] of lastConfirm) if (t < old) lastConfirm.delete(k); }, 15 * 60_000).unref();
 let confirming = Promise.resolve();
 export function queueConfirm(key, from = 'server') {
   if (pending.has(key) || (lastConfirm.get(key) ?? 0) > Date.now() - (from === 'node' ? 300_000 : 60_000)) return;
@@ -197,10 +199,14 @@ function seenBy(key) {
   return nodes.size;
 }
 
-function addEvent(p, type, pct, tx, actor, data) {
+function addEvent(p, type, pct, tx, actor, data, ts = Date.now()) {
   const r = getDb().prepare('INSERT OR IGNORE INTO events (ts, pool, type, pct, tx, actor, seen_by, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-    .run(Date.now(), p.key, type, pct, tx, actor, seenBy(p.key), JSON.stringify(data ?? {}));
-  if (r.changes) recordWitnesses(Number(r.lastInsertRowid), p.key);
+    .run(ts, p.key, type, pct, tx, actor, seenBy(p.key), JSON.stringify(data ?? {}));
+  // the history label only changes how a pull is shown; whoever watches the pool is always told
+  if (r.changes) {
+    if (!data?.backfill) recordWitnesses(Number(r.lastInsertRowid), p.key); // eyewitness credit only for live catches
+    notifyPull({ id: Number(r.lastInsertRowid), ts, pool: p.key, type, pct, actor }, p.name); // the real pull time, so the alert says how long ago
+  }
 }
 
 /** Watchlists: events for the pools someone holds, and keep those pools on watch while anyone does (max 20 per call). */
@@ -237,7 +243,14 @@ export async function confirm(key) {
   const h = await lpHistory(fresh);
   if (h.ratio >= PULL && BigInt(h.removed) > 0n) {
     const actor = h.actor ?? (h.biggestTx ? await txFrom(h.biggestTx) : null);
-    addEvent(fresh, 'lp_pulled', h.ratio, h.biggestTx, actor, { added: h.added, removed: h.removed, block: h.biggestBlock });
+    // a pull that happened before the server first saw this pool is history, not a live catch
+    let at = Date.now(), old = false;
+    if (h.biggestBlock) {
+      const b = await rpc('eth_getBlockByNumber', ['0x' + Number(h.biggestBlock).toString(16), false]).catch(() => null);
+      const bt = b?.timestamp ? parseInt(b.timestamp, 16) * 1000 : 0;
+      if (bt && fresh.addedAt && bt < fresh.addedAt - 60_000) { at = bt; old = true; }
+    }
+    addEvent(fresh, 'lp_pulled', h.ratio, h.biggestTx, actor, { added: h.added, removed: h.removed, block: h.biggestBlock, ...(old ? { backfill: true } : {}) }, at);
     getDb().prepare("UPDATE pools SET status = 'pulled' WHERE key = ?").run(key);
   } else if (fresh.kind === 'v2' && fresh.last?.quote && drop < TRIGGER) {
     // LP intact; check the quote side for a dump
@@ -306,7 +319,7 @@ const ev2json = (e) => ({ id: e.id, ts: e.ts, pool: e.pool, type: e.type, pct: e
 const FEED_WHERE = {
   all: '',
   live: "WHERE json_extract(e.data, '$.backfill') IS NULL",
-  big: 'WHERE p.liq_start >= 10000',
+  big: "WHERE p.liq_start BETWEEN 10000 AND 5000000 AND COALESCE(p.added_by, 'feed') = 'feed'",
 };
 export function feed(limit = 50, filter = 'all') {
   const d = getDb();
@@ -331,6 +344,19 @@ export function shareInfo(q) {
   return { name: p.name, status: p.status, liqStart: p.liqStart, event: ev ? ev2json(ev) : null };
 }
 
+/** What happened while you were away: pulls caught live since ts, and the biggest few. */
+export function since(ts) {
+  ts = Math.max(Number(ts) || 0, Date.now() - 30 * 86_400_000);
+  const d = getDb();
+  const live = "json_extract(e.data, '$.backfill') IS NULL";
+  const n = d.prepare(`SELECT COUNT(*) n FROM events e WHERE e.ts > ? AND e.type = 'lp_pulled' AND ${live}`).get(ts).n;
+  // one row per pair name; starting liquidity over $5M on a fresh pool is a price-feed artifact, not a headline
+  const top = d.prepare(`SELECT e.*, MAX(p.liq_start) liq_start, p.name FROM events e JOIN pools p ON p.key = e.pool
+    WHERE e.ts > ? AND e.type = 'lp_pulled' AND ${live} AND p.liq_start BETWEEN 1 AND 5000000 GROUP BY p.name ORDER BY liq_start DESC LIMIT 3`).all(ts)
+    .map((r) => ({ pool: r.pool, name: r.name, type: r.type, pct: r.pct, actor: r.actor, liqStart: r.liq_start, ts: r.ts }));
+  return { since: ts, pulls: n, top };
+}
+
 /** Wallets that pulled liquidity from more than one pool we watched. */
 export function pullers(limit = 8) {
   return getDb().prepare(`SELECT actor, COUNT(*) n, MAX(ts) last, MIN(ts) first FROM events WHERE type = 'lp_pulled' AND actor IS NOT NULL
@@ -349,4 +375,7 @@ export function startWatch() {
   tick();
   setInterval(tick, config.newPoolsEvery * 1000).unref();
   setInterval(() => serverSweep().catch(() => {}), config.serverSweepEvery * 1000).unref();
+  // pools on someone's push watchlist stay on watch while their tab is closed (same limits as an open watchlist)
+  const hold = () => { try { const all = heldPools(); for (let i = 0; i < all.length; i += 20) alertsFor(all.slice(i, i + 20), Date.now(), true); } catch { /* next round */ } };
+  hold(); setInterval(hold, 30 * 60_000).unref();
 }

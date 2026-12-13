@@ -25,8 +25,8 @@
 <link rel="icon" href="/img/favicon.svg?v=f34b8ab7" type="image/svg+xml">
 <link rel="preload" href="/fonts/BigShouldersDisplay-Variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/css/site.css?v=d17315a6">
-<script type="module" src="/js/app.js?v=0aa0b8e3"></script>
+<link rel="stylesheet" href="/css/site.css?v=307eade3">
+<script type="module" src="/js/app.js?v=65ea946b"></script>
 </head>
 <body>
 <div class="progress" aria-hidden="true"></div>
@@ -63,7 +63,7 @@
     <form class="hero-check" data-hero-check autocomplete="off">
       <label for="hq" class="hero-check-label">Check a token before you buy</label>
       <div class="hero-field">
-        <input id="hq" name="q" class="mono" placeholder="Paste a 0x… token or pool" spellcheck="false" required>
+        <input id="hq" name="q" class="mono" placeholder="Paste a 0x… token or pool" spellcheck="false" autocapitalize="off" autocomplete="off" required pattern="^\s*0x[0-9a-fA-F]{40}([0-9a-fA-F]{24})?\s*$" title="A 0x… token or pool address (42 characters) or a v4 pool id (66)">
         <button class="btn primary sm" type="submit"><span class="btn-label">Check</span></button>
       </div>
     </form>
@@ -183,6 +183,7 @@
       <input id="q" name="q" class="mono" placeholder="0x… token, pool, or v4 pool id" spellcheck="false" required pattern="^\s*0x[0-9a-fA-F]{40}([0-9a-fA-F]{24})?\s*$">
       <button class="btn primary" type="submit"><span class="btn-label">Check</span></button>
     </div>
+    <p class="chips recent" data-recent hidden><span class="mute small">your recent checks</span></p>
     <p class="chips"><span class="mute small">try</span>
       <button type="button" class="pill-o" data-q="0x3e5091c720f6308b598a8beb26304448466af6b1">DEBTDOG v2 pair</button>
       <button type="button" class="pill-o" data-q="0x8317b264bd707113f033cbc510a1a6c8d649fdfe0752213eda6bb84a9778c672">DEBTDOG v4 pool</button>
@@ -199,7 +200,7 @@
   <div class="mywatch card" data-mywatch>
     <div class="card-head"><h3>Your watchlist</h3><span class="mono mute small" data-mywatch-n></span></div>
     <ul class="mw-list" data-mw-list></ul>
-    <div class="mw-foot"><button class="btn ghost sm" type="button" data-notify>Alert me in this browser</button><span class="mute small" data-mw-note>Checked every 30 seconds while this page is open. For alerts with the tab closed, use the extension.</span></div>
+    <div class="mw-foot"><button class="btn primary sm" type="button" data-notify>Alert me, even with this tab closed</button><button class="btn ghost sm" type="button" data-push-off hidden>Turn alerts off</button><span class="mute small" data-mw-note>One click, no signup. Your browser gets a notification the moment a pool on this list is pulled.</span></div>
   </div>
 </section>
 
@@ -363,6 +364,13 @@
   </div>
   <p class="foot-word" aria-hidden="true">%BRAND_UC%</p>
 </footer>
+<aside class="welcome" data-welcome hidden aria-label="Since your last visit">
+  <button type="button" class="welcome-x" data-welcome-x aria-label="Close">×</button>
+  <p class="welcome-k">Since your last visit <span data-welcome-ago></span></p>
+  <p class="welcome-n" data-welcome-n></p>
+  <ul class="welcome-list" data-welcome-list></ul>
+  <a class="btn primary sm" href="#feed" data-welcome-go>See the feed</a>
+</aside>
 <div class="toast" role="status" aria-live="polite" data-toast></div>
 </body>
 </html>

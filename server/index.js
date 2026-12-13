@@ -5,9 +5,10 @@ import { join, extname, normalize, sep } from 'node:path';
 import { config, ROOT, RPCS } from './config.js';
 import { getDb, big } from './lib/db.js';
 import { BusyError } from './lib/gecko.js';
-import { startWatch, feed, shareInfo, pullers, watchList, lookup, alertsFor, state as watchState } from './lib/watch.js';
+import { startWatch, feed, shareInfo, since, pullers, watchList, lookup, alertsFor, state as watchState } from './lib/watch.js';
 import { hello, work, report, link, me, leaderboard, rpcMap, networkStats, serverRpcSample } from './lib/nodes.js';
 import { blockNumber } from './lib/rpc.js';
+import { pushKey, subscribe, unsubscribe, takePending } from './lib/push.js';
 
 const WEB = join(ROOT, 'web');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -54,6 +55,14 @@ const json = (res, status, obj, maxAge = 0, extra = {}) =>
 const OPEN = { 'access-control-allow-origin': '*' }; // open data: anyone may read it
 
 let health = null;
+// short in-memory cache for public reads that every visitor triggers
+const memoMap = new Map();
+function memo(k, ms, fn) {
+  const hit = memoMap.get(k);
+  if (hit && hit.exp > Date.now()) return hit.v;
+  if (memoMap.size > 500) memoMap.clear();
+  const v = fn(); memoMap.set(k, { v, exp: Date.now() + ms }); return v;
+}
 const inflight = new Map();
 const once = (key, fn) => { if (!inflight.has(key)) inflight.set(key, fn().finally(() => inflight.delete(key))); return inflight.get(key); };
 let lookups = 0;
@@ -75,7 +84,11 @@ async function api(req, res, url) {
     if (!allow(ipk, 1)) return json(res, 429, { error: 'Slow down a little.' }, 0, { 'retry-after': '10' });
     let body;
     try { body = await readJson(req, 16_384); } catch (e) { return json(res, e.status || 400, { error: e.message || 'Bad JSON.' }); }
-    const out = p === '/api/node/hello' ? hello(body, ipk, fromExt) : p === '/api/node/report' ? report(body, ipk) : p === '/api/node/link' ? await link(body) : { status: 404, body: { error: 'Not found' } };
+    const own = req.headers['sec-fetch-site'] === 'same-origin';
+    const out = p === '/api/node/hello' ? hello(body, ipk, fromExt) : p === '/api/node/report' ? report(body, ipk) : p === '/api/node/link' ? await link(body)
+      : p === '/api/push/subscribe' && own ? (allow(ipk, 3) ? await subscribe(body, ipk) : { status: 429, body: { error: 'Slow down a little.' } })
+      : p === '/api/push/unsubscribe' && own ? unsubscribe(body)
+      : { status: 404, body: { error: 'Not found' } };
     return json(res, out.status, out.body);
   }
 
@@ -84,9 +97,11 @@ async function api(req, res, url) {
     return json(res, 200, { ok: true, block: health.block, watch: { lastPull: watchState.lastPull, sweeps: watchState.sweeps, upstream: watchState.lastError ? 'error' : 'ok' } });
   }
   if (!allow(ipk, 0.5)) return json(res, 429, { error: 'Slow down a little.' }, 0, { 'retry-after': '5' });
-  if (p === '/api/config') return json(res, 200, { brand: config.brand, siteUrl: siteUrl(), explorer: config.explorer, chainId: 4663, rpcs: RPCS }, 300);
+  if (p === '/api/config') return json(res, 200, { brand: config.brand, siteUrl: siteUrl(), explorer: config.explorer, chainId: 4663, rpcs: RPCS, pushKey: pushKey() }, 300);
+  if (p === '/api/push/pending') return json(res, 200, takePending(url.searchParams.get('id')));
+  if (p === '/api/since') { const t = Math.floor((Number(url.searchParams.get('ts')) || 0) / 600_000) * 600_000; return json(res, 200, memo('since:' + t, 60_000, () => since(t)), 60, OPEN); }
   if (p === '/api/stats') return json(res, 200, networkStats(), 10, OPEN);
-  if (p === '/api/feed') { const f = ['live', 'big'].includes(url.searchParams.get('f')) ? url.searchParams.get('f') : 'all'; return json(res, 200, { events: feed(60, f), pullers: pullers(8) }, 10, OPEN); }
+  if (p === '/api/feed') { const f = ['live', 'big'].includes(url.searchParams.get('f')) ? url.searchParams.get('f') : 'all'; return json(res, 200, memo('feed:' + f, 10_000, () => ({ events: feed(60, f), pullers: pullers(8) })), 10, OPEN); }
   if (p === '/api/watch') return json(res, 200, { pools: watchList(80) }, 10, OPEN);
   if (p === '/api/status') {
     // snap to a fixed set so the cache holds at most 5 entries
@@ -180,7 +195,7 @@ async function staticFile(req, res, url) {
   let body = await readFile(f);
   if (SUBST.has(ext)) body = fill(body.toString('utf8'));
   send(res, 200, body, { 'content-type': TYPES[ext] || 'application/octet-stream',
-    'cache-control': ext === '.html' ? 'no-cache' : url.searchParams.has('v') || ext === '.woff2' ? 'public, max-age=31536000, immutable' : 'public, max-age=300' });
+    'cache-control': ext === '.html' || rel === '/sw.js' ? 'no-cache' : url.searchParams.has('v') || ext === '.woff2' ? 'public, max-age=31536000, immutable' : 'public, max-age=300' });
 }
 
 export function createApp() {

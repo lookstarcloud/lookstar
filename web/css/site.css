@@ -594,3 +594,30 @@ th, .bar-n, .stamp, .tag, .url, .rpc-card .url, a.mono { font-size: max(13px, 1e
 /* share a check */
 .share-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 14px; padding: 12px 16px; border: 1px dashed var(--line-2); border-radius: 12px; }
 .share-url { color: var(--ink-2); overflow-wrap: anywhere; flex: 1 1 220px; }
+
+/* your recent checks */
+.chips.recent { margin-bottom: 4px; }
+.rc-bad { color: var(--ember-hi); }
+.rc-ok { color: var(--mute); }
+
+/* since your last visit */
+.welcome { position: fixed; z-index: 50; right: 18px; bottom: 18px; width: min(360px, calc(100% - 36px)); padding: 18px 20px 16px; border-radius: 14px; border: 1px solid var(--ember); background: rgba(14, 8, 6, 0.96); box-shadow: 0 24px 60px -20px rgba(255, 90, 20, 0.55); animation: welcome-in 0.45s var(--ease) both; }
+.welcome[hidden] { display: none; }
+.welcome-x { position: absolute; top: 8px; right: 10px; width: 32px; height: 32px; border: 0; background: none; color: var(--mute); font-size: 22px; cursor: pointer; }
+.welcome-x:hover { color: var(--ink); }
+.welcome-k { font: 500 13px/1.2 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ember-hi); margin: 0 0 6px; }
+.welcome-n { font: 600 22px/1.15 var(--display); text-transform: uppercase; margin: 0 0 10px; color: var(--ink); }
+.welcome-list { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.welcome-list li { display: flex; justify-content: space-between; gap: 10px; }
+.welcome-list span { color: var(--mute); white-space: nowrap; }
+@keyframes welcome-in { from { opacity: 0; transform: translateY(14px); } }
+@media (prefers-reduced-motion: reduce) { .welcome { animation: none; } }
+.toast { width: max-content; max-width: calc(100% - 32px); border-radius: 14px; text-align: center; }
+.feed-filter .pill-o, .chips.recent .pill-o { min-height: 40px; }
+.welcome-x { width: 44px; height: 44px; top: 4px; right: 4px; }
+.welcome-list .pbtn { padding: 8px 0; }
+.hero-field:focus-within { box-shadow: 0 0 0 3px rgba(255, 90, 20, 0.25); }
+@media (max-width: 600px) {
+  .welcome { left: 12px; right: 12px; bottom: 12px; width: auto; padding: 14px 16px; }
+  .welcome-list li:nth-child(n+3) { display: none; }
+}

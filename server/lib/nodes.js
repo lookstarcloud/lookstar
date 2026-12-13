@@ -174,6 +174,13 @@ export function report({ payload, sig }, ipk) {
   return { status: 200, body: { ok: true, points, reads, counted: online, total: node.points + points + prog.bonus, bonus: prog.bonus, badges: prog.badges, streak: prog.streak } };
 }
 const onlineCarry = new Map();
+// long-running process: drop map entries nobody can use any more
+setInterval(() => {
+  const old = Date.now() - 3_600_000;
+  for (const [k, a] of assigned) { const keep = a.filter((x) => x.at > old); if (keep.length) assigned.set(k, keep); else assigned.delete(k); }
+  for (const [k, o] of owner) if (o.at < old) owner.delete(k);
+  if (onlineCarry.size > 5000) onlineCarry.clear(); // under a minute of credit each; losing it is harmless
+}, 15 * 60_000).unref();
 
 const SITE_HOST = new URL(config.siteUrl).host;
 export const linkMessage = (id, wallet, ts) => `Link my browser node to this wallet.\nSite: ${SITE_HOST}\nNode: ${id}\nWallet: ${wallet.toLowerCase()}\nTime: ${ts}`;
