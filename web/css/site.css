@@ -573,3 +573,7 @@ th, .bar-n, .stamp, .tag, .url, .rpc-card .url, a.mono { font-size: max(13px, 1e
 .socials a:hover { border-color: var(--ember-hi); color: var(--ink); background: rgba(255, 90, 20, 0.08); }
 .socials svg { width: 15px; height: 15px; flex: none; }
 .endpoints .mute a { color: var(--ink-2); }
+
+/* the big footer word sits under the links: it must never catch clicks */
+.foot-cols { position: relative; z-index: 1; }
+.foot-word { position: relative; z-index: 0; pointer-events: none; user-select: none; }
