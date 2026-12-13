@@ -12,7 +12,8 @@ const c = (code) => (s) => (color ? `\x1b[${code}m${s}\x1b[0m` : String(s));
 const dim = c('2'), bold = c('1'), red = c('31'), green = c('32'), ember = c('38;5;208');
 
 const HEX = /^0x[0-9a-fA-F]{40}([0-9a-fA-F]{24})?$/;
-const short = (a) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : 'unknown');
+const hex = (a) => (typeof a === 'string' && /^0x[0-9a-fA-F]{40}([0-9a-fA-F]{24})?$/.test(a) ? a : null); // address or 32-byte hash
+const short = (a) => (hex(a) ? `${a.slice(0, 6)}…${a.slice(-4)}` : 'unknown');
 const pct = (x) => `${Math.round(x * 1000) / 10}%`;
 const ago = (ts) => {
   const s = Math.max(0, (Date.now() - ts) / 1000);
@@ -68,7 +69,7 @@ async function check(q) {
     if (g.createdAt) console.log(dim('  created      ') + ago(Date.parse(g.createdAt)));
     if (h.partial) console.log(dim('  note         ') + h.partial);
     for (const e of (x.events || []).slice(0, 3)) {
-      console.log(dim('  pulled by    ') + (e.actor || 'unknown') + dim(`  ${ago(e.ts)}  tx ${short(e.tx)}`));
+      console.log(dim('  pulled by    ') + (hex(e.actor) || 'unknown') + dim(`  ${ago(e.ts)}  tx ${short(e.tx)}`));
     }
     if (p.key) console.log(dim(`  ${API}/#check  ·  pool ${p.key}`));
   }
@@ -110,7 +111,7 @@ async function watch(keys) {
         if (seen.has(e.id)) continue;
         seen.add(e.id);
         since = Math.max(since, e.ts);
-        const line = `${e.type === 'lp_pulled' ? 'LP PULLED' : 'DRAINED'} ${e.poolInfo?.name || short(e.pool)} by ${e.actor || 'unknown'}  tx ${e.tx || '—'}`;
+        const line = `${e.type === 'lp_pulled' ? 'LP PULLED' : 'DRAINED'} ${e.poolInfo?.name || short(e.pool)} by ${hex(e.actor) || 'unknown'}  tx ${hex(e.tx) || '—'}`;
         if (asJson) console.log(JSON.stringify(e)); else console.log('\x07' + red(bold(line)));
       }
     } catch (err) { process.stderr.write(dim(`(${clean(String(err.message))}; retrying)\n`)); }
